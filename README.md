@@ -65,6 +65,7 @@ npx skills add tuoyanzhengzhuanzhi/meme3d-studio
 
 - **用索引 Discover**：`Plugins → Discover → Add index source`，添加
   `https://raw.githubusercontent.com/tuoyanzhengzhuanzhi/meme3d-studio/main/market/index.json`
+  （若 raw GitHub 访问不稳，可改用 `https://cdn.jsdelivr.net/gh/tuoyanzhengzhuanzhi/meme3d-studio@main/market/index.json`）
   然后搜索 **meme3d Studio** 安装即可。
 - **直接装 Git 子目录**（DSH 0.3+）：
   `dsh plugin add git+https://github.com/tuoyanzhengzhuanzhi/meme3d-studio.git#main&path:/packages/dsh-meme3d-studio`
