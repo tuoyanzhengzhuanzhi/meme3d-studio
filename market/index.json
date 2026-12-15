@@ -44,7 +44,7 @@
         "zh": "添加 meme3d Studio 技能：把照片或表情包做成立体多彩的冰箱贴、钥匙扣、挂件。导出 Bambu Studio / OrcaSlicer 多色 3MF，支持磁铁槽、冷缩补偿、打印暂停、AMS 提示与可拖动 3D 预览。"
       },
       "icon": "icon.svg",
-      "author": "tuoyanzhengzhuanzhi",
+      "author": "tuoyanzhengzhuanzhi & DeepSeek (AI co-author)",
       "homepage": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio#readme",
       "repository": {
         "url": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio",
@@ -59,12 +59,12 @@
       },
       "versions": [
         {
-          "version": "0.3.4",
-          "publishTimestamp": 1797338309,
+          "version": "0.3.5",
+          "publishTimestamp": 1797340619,
           "source": {
             "type": "git",
             "url": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio",
-            "commit": "79951c654d67b6b955ff2d024f3f4243e32c7eac",
+            "commit": "254a003ccc979dd0b0c9546190ef94498a58571a",
             "path": "packages/dsh-meme3d-studio"
           },
           "engines": {
