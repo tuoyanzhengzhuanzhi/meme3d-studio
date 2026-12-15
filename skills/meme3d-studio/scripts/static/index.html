@@ -1,0 +1,1453 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>meme3d Studio v0.3.4</title>
+<style>
+  :root { --bg:#f4f6fb; --panel:#ffffff; --line:#dfe4ee; --ink:#1f2533; --muted:#6a7385; --accent:#3b6ef6; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: "Segoe UI", "Microsoft YaHei", system-ui, sans-serif; color:var(--ink); background:var(--bg); }
+  header { padding:10px 16px; background:#1d2738; color:#fff; display:flex; align-items:center; gap:14px; }
+  header h1 { font-size:16px; margin:0; font-weight:600; }
+  header .sub { color:#a9b6cf; font-size:12px; }
+  .layout { display:flex; gap:12px; padding:12px; align-items:flex-start; }
+  aside { width:350px; flex:none; background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:10px 12px; max-height:calc(100vh - 70px); overflow:auto; }
+  main { flex:1; min-width:0; display:flex; flex-direction:column; gap:10px; }
+  fieldset { border:1px solid var(--line); border-radius:8px; margin:8px 0; padding:6px 8px 8px; }
+  legend { font-size:12px; color:var(--muted); padding:0 4px; }
+  label { font-size:12px; color:var(--muted); display:block; margin:3px 0 1px; }
+  input[type=text], input[type=number], select { width:100%; padding:4px 6px; border:1px solid var(--line); border-radius:6px; font-size:13px; background:#fff; }
+  .row2 { display:flex; gap:8px; } .row2 > div { flex:1; min-width:0; }
+  .chk { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink); margin:4px 0; }
+  .toolbar { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 10px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  button { padding:6px 12px; border-radius:7px; border:1px solid var(--line); background:#fff; cursor:pointer; font-size:13px; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; }
+  button.small { padding:3px 8px; font-size:12px; }
+  .canvas-wrap { background:#fff; border:1px solid var(--line); border-radius:10px; padding:8px; overflow:auto; max-height:64vh; }
+  canvas { display:block; max-width:100%; height:auto; image-rendering: pixelated; cursor: crosshair; background:#fff; border:1px solid var(--line); }
+  .palbar { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:flex; align-items:center; gap:4px; padding:3px 6px; border:1px solid var(--line); border-radius:8px; background:#fff; cursor:pointer; font-size:12px; }
+  .chip.active { outline:2px solid var(--accent); }
+  .chip.off { opacity:.4; }
+  .chip input[type=color] { width:22px; height:22px; padding:0; border:none; background:none; }
+  .chip select { width:auto; padding:1px 2px; font-size:11px; }
+  .islands { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:8px 10px; max-height:190px; overflow:auto; font-size:12px; }
+  .island-row { display:flex; align-items:center; gap:8px; padding:2px 0; }
+  .island-row select { width:auto; padding:2px 4px; font-size:12px; }
+  .muted { color:var(--muted); font-size:12px; }
+  .notice { display:none; font-size:12px; line-height:1.55; border-radius:9px; padding:8px 10px; }
+  #amsNotice { background:#fff7e6; border:1px solid #f0b45a; color:#5a3a00; }
+  #pauseNotice { background:#eef4ff; border:1px solid #8aa8f0; color:#1c2f5e; }
+  #message { font-size:12px; color:#b23b3b; white-space:pre-wrap; }
+  .hint { font-size:11px; color:#8a93a5; margin-top:4px; line-height:1.5; }
+  #toast { position:fixed; left:50%; top:16px; transform:translateX(-50%) translateY(-18px); z-index:9999; background:#24313d; color:#fff; font-size:14px; line-height:1.5; padding:10px 18px; border-radius:10px; box-shadow:0 8px 28px rgba(0,0,0,.28); opacity:0; pointer-events:none; transition:opacity .18s, transform .18s; max-width:82vw; white-space:pre-wrap; }
+  #toast.show { opacity:1; transform:translateX(-50%) translateY(0); }
+  #toast.busy { background:#1d4e79; } #toast.done { background:#1f6f3f; } #toast.warn { background:#8a4b00; }
+  #batchPanel { display:none; background:#eef7ee; border:1px solid #89b989; color:#234b23; }
+  #batchList { display:flex; flex-wrap:wrap; gap:5px; align-items:center; }
+  #pv3d { touch-action:none; cursor:grab; }
+</style>
+</head>
+<body>
+<header>
+  <h1>meme3d Studio v0.3.4</h1>
+  <span class="sub">表情包 → 冰箱贴 / 钥匙扣 / 挂件 · 本地运行 · 图片不出本机</span>
+</header>
+<div class="layout">
+  <aside id="side">
+    <button id="btnReset" style="width:100%;margin-bottom:6px">恢复默认参数</button>
+    <fieldset>
+      <legend>用户预设参数槽</legend>
+      <label>已存预设</label>
+      <div class="row2">
+        <div><select id="upSelect"></select></div>
+        <div style="display:flex;gap:4px"><button id="upLoad" class="small">加载</button><button id="upDel" class="small">删除</button></div>
+      </div>
+      <label>预设名称（自定义）</label>
+      <input id="upName" type="text" placeholder="如：冰箱贴-2磁铁 / 钥匙扣-挂耳顶 / 挂件-透明底4色" />
+      <div class="row2" style="margin-top:4px">
+        <button id="upSave">保存当前为预设</button>
+        <button id="upSuggest" class="small">建议名</button>
+      </div>
+      <div class="hint">保存：形态/尺寸/喷嘴/颜色数/背景/轮廓/白边/几何/底板/挂耳/磁铁（含每颗独立尺寸、位置）/多AMS/AMS数量/透明底片/耗材颜色与种类等；不保存图片像素与手改。</div>
+    </fieldset>
+    <fieldset>
+      <legend>打印机与基础</legend>
+      <label>打印机型（写入 3MF，保持喷嘴参数）</label>
+      <select id="printer"></select>
+      <div class="row2">
+        <div><label>形态</label><select id="form"><option value="keychain">钥匙扣</option><option value="pendant">挂件</option><option value="magnet">冰箱贴</option></select></div>
+        <div><label>目标宽度 mm</label><input id="target_w_mm" type="number" step="0.5" value="55" /></div>
+      </div>
+      <div class="row2">
+        <div><label>喷嘴 mm</label><select id="nozzle_mm"><option>0.4</option><option>0.2</option><option>0.6</option><option>0.8</option></select></div>
+        <div><label>网格 cell mm（空=自动）</label><input id="cell_mm" type="number" step="0.05" placeholder="auto" /></div>
+      </div>
+      <div class="row2">
+        <div><label>细节增强倍率（实物等比放大）</label><select id="detail_boost"><option value="1">×1 正常</option><option value="2">×2（0.4≈0.2 细节，尺寸×2）</option><option value="3">×3</option><option value="4">×4</option></select></div>
+        <div style="display:flex;align-items:flex-end"><span class="hint" style="margin:0">cell 小于喷嘴线宽不会增加可打印细节；要更细可换 0.2 喷嘴，或提高倍率放大实物。</span></div>
+      </div>
+      <div class="row2">
+        <div><label>层高 mm（0.04–0.24，0.04 实验性）</label><input id="layer_height_mm" type="number" min="0.04" max="0.24" step="0.01" value="0.20" list="layerHeights" /></div>
+        <div><label>首层层高 mm（空=同层高）</label><input id="first_layer_height_mm" type="number" min="0.04" max="0.24" step="0.01" placeholder="同层高" /></div>
+      </div>
+      <datalist id="layerHeights">
+        <option value="0.04"></option><option value="0.08"></option><option value="0.12"></option>
+        <option value="0.16"></option><option value="0.20"></option><option value="0.24"></option>
+      </datalist>
+      <div class="hint">层高会写入 3MF 的打印设置，并用于计算磁铁槽暂停层；改层高后暂停层自动重算（低层高会更慢但更精细）。</div>
+      <label>背景</label>
+      <select id="bg_mode"><option value="remove">自动抠图</option><option value="keep">保留</option></select>
+      <div class="row2">
+        <div><label>轮廓形状</label><select id="shape"><option value="silhouette">异形轮廓</option><option value="rect">矩形</option></select></div>
+        <div><label>贴纸白边 mm（仅异形）</label><input id="border_mm" type="number" step="0.5" value="0" /></div>
+      </div>
+      <div class="row2">
+        <div><label>悬浮岛默认策略</label><select id="island_mode"><option value="keep">保留</option><option value="bridge">桥接</option><option value="drop">丢弃</option></select></div>
+        <div><label>桥接宽度 mm</label><input id="bridge_mm" type="number" step="0.2" value="2.5" /></div>
+      </div>
+      <div class="row2">
+        <div><label>底层厚 mm</label><input id="base_mm" type="number" step="0.1" value="2.4" /></div>
+        <div><label>色层抬高 mm</label><input id="color_delta_mm" type="number" step="0.1" value="0.6" /></div>
+      </div>
+      <div class="row2">
+        <div><label>底板圆角 mm（磁贴）</label><input id="plate_radius_mm" type="number" step="0.5" value="4" /></div>
+        <div><label>底板外扩 mm（磁贴）</label><input id="margin_mm" type="number" step="0.5" value="2" /></div>
+      </div>
+      <label>3D 分支</label>
+      <select id="geometry"><option value="stepped">带高度差浮雕（stepped）</option><option value="smooth">平滑平面多色 · 高分辨率（M2）</option></select>
+      <div class="row2">
+        <div><label>平滑细化倍率（仅平滑分支）</label><select id="smooth_refine"><option value="1">×1</option><option value="2" selected>×2 推荐</option><option value="3">×3</option><option value="4">×4</option></select></div>
+        <div style="display:flex;align-items:flex-end"><span class="hint" style="margin:0">仅当 cell 留空自动时生效：平滑分支内部网格 = 自动 cell ÷ 倍率，颜色边界更细；选完点「重新生成」。手填 cell 则直接按你填的值。</span></div>
+      </div>
+    </fieldset>
+    <fieldset>
+      <legend>多 AMS / 耗材槽</legend>
+      <div class="row2">
+        <div><label class="chk" style="margin-top:18px"><input id="multi_ams" type="checkbox" /> 多 AMS（允许 &gt;4 色）</label></div>
+        <div><label>颜色数 K</label><input id="colors" type="number" min="2" max="4" value="4" /></div>
+      </div>
+      <div class="row2">
+        <div><label>AMS 数量（槽位编组显示）</label><select id="ams_count"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option><option>7</option><option>8</option></select></div>
+        <div style="display:flex;align-items:flex-end"><label class="chk" style="margin:0"><input id="transparent_base" type="checkbox" disabled /> 透明底片（槽1）</label></div>
+      </div>
+      <div class="hint">开启多 AMS 后颜色数上限放开到 32（颜色数 K 可自由设置）；默认勾选“透明底片”：槽1 为透明/半透明底片，调色板从槽2 开始；可在下方调色板取消某个槽位（会重映射到最近颜色）。AMS 数量只影响槽位编号显示。</div>
+    </fieldset>
+    <fieldset>
+      <legend>挂耳（钥匙扣/挂件）</legend>
+      <label class="chk"><input id="tab_enabled" type="checkbox" checked /> 启用挂耳</label>
+      <div class="row2">
+        <div><label>方位</label><select id="tab_side"><option value="top">上</option><option value="bottom">下</option><option value="left">左</option><option value="right">右</option></select></div>
+        <div><label>沿边位置 0~1</label><input id="tab_pos" type="number" step="0.05" min="0" max="1" value="0.5" /></div>
+      </div>
+      <div class="row2">
+        <div><label>挂耳形状</label><select id="tab_shape"><option value="rounded_rect">圆角矩形</option><option value="circle">圆形</option></select></div>
+        <div><label>圆角 mm</label><input id="tab_radius" type="number" step="0.5" value="3" /></div>
+      </div>
+      <div class="row2">
+        <div><label>宽 mm</label><input id="tab_width" type="number" step="0.5" value="14" /></div>
+        <div><label>外伸 mm</label><input id="tab_depth" type="number" step="0.5" value="8" /></div>
+      </div>
+      <div class="row2">
+        <div><label>与主体重叠 mm</label><input id="tab_overlap" type="number" step="0.1" value="2" /></div>
+        <div><label>孔型</label><select id="tab_hole"><option value="round">圆孔</option><option value="none">无孔</option></select></div>
+      </div>
+      <label>孔径 mm</label><input id="tab_hole_d" type="number" step="0.1" value="4.5" />
+      <div class="hint">也可在画布上拖动蓝色“T”手柄直接改方位/位置。</div>
+    </fieldset>
+    <fieldset>
+      <legend>磁铁槽（冰箱贴；钥匙扣/挂件也可用）</legend>
+      <label class="chk"><input id="mag_enabled" type="checkbox" /> 启用磁铁槽</label>
+      <label class="chk"><input id="insert_pauses" type="checkbox" checked /> 写入打印暂停（M400 U1 等，供磁铁嵌入）</label>
+      <div class="row2">
+        <div><label>形状</label><select id="mag_shape"><option value="circle">圆形</option><option value="rect">矩形</option><option value="rounded">圆角矩形</option></select></div>
+        <div><label>数量</label><input id="mag_count" type="number" min="1" max="12" value="1" /></div>
+      </div>
+      <div class="row2">
+        <div><label>Ø mm</label><input id="mag_d" type="number" step="0.5" value="20" /></div>
+        <div><label>宽 mm（矩形）</label><input id="mag_w" type="number" step="0.5" value="20" /></div>
+      </div>
+      <div class="row2">
+        <div><label>高 mm（矩形）</label><input id="mag_h" type="number" step="0.5" value="10" /></div>
+        <div><label>圆角 mm</label><input id="mag_r" type="number" step="0.5" value="2" /></div>
+      </div>
+      <div class="row2">
+        <div><label>磁铁厚度 mm</label><input id="mag_thickness" type="number" step="0.1" value="1.0" /></div>
+        <div><label>平面间隙（单边）mm</label><input id="mag_clr" type="number" step="0.1" value="0.2" /></div>
+      </div>
+      <div class="row2">
+        <div><label>厚度余量 mm</label><input id="mag_depth_clr" type="number" step="0.05" value="0.2" /></div>
+        <div><label>冷缩率 %（空=按耗材自动）</label><input id="mag_shrink" type="number" step="0.05" min="0" max="5" placeholder="自动" /></div>
+      </div>
+      <div class="row2">
+        <div><label>槽底高度 mm（距打印底面）</label><input id="mag_bottom" type="number" step="0.05" min="0" value="0.4" /></div>
+        <div><label>槽顶高度 mm（空=自动）</label><input id="mag_top" type="number" step="0.05" min="0" placeholder="自动" /></div>
+      </div>
+      <label class="chk"><input id="mag_align" type="checkbox" checked /> 自动槽高向上取整到层高整数倍</label>
+      <div class="hint">槽底/槽顶是从打印底面起算的高度；槽高 = 槽顶 − 槽底。槽顶留空=自动按“磁铁厚+厚度余量”并做冷缩补偿，再向上取层高整数倍；手填槽顶会校验是否够放磁铁。</div>
+      <div class="hint" id="magFitInfo"></div>
+      <label>位置（相对中心 "x,y;x,y"，留空=自动）</label><input id="mag_pos" type="text" placeholder="留空=自动居中/均布" />
+      <label>每颗磁铁独立尺寸/深度（留空=跟随上面的全局值）</label>
+      <div id="magItems"></div>
+      <div class="hint">可在画布上拖动橙色“M”手柄移动磁铁槽。</div>
+    </fieldset>
+    <button id="btnProcess" class="primary" style="width:100%">重新生成（应用当前参数并重算）</button>
+    <div class="hint">改变形态/尺寸/颜色数/背景/白边等后需点“重新生成”；挂耳、磁铁槽、底板圆角等可直接改，画布会即时刷新布局（不丢手改）。</div>
+  </aside>
+
+  <main>
+    <div class="toolbar">
+      <input id="file" type="file" accept="image/png,image/jpeg,image/webp" />
+      <span class="muted">叠加</span>
+      <input id="overlay" type="range" min="0" max="100" value="100" />
+      <label class="chk" style="margin:0"><input id="grid_on" type="checkbox" /> 网格</label>
+      <label class="chk" style="margin:0"><input id="eraser" type="checkbox" /> 橡皮</label>
+      <span class="muted">笔刷</span><input id="brush_size" type="number" min="1" max="10" value="1" style="width:52px" />
+      <button id="btnUndo" class="small">撤销(Ctrl+Z)</button>
+      <button id="btnExport" class="primary">导出 ZIP（3MF+STL+PNG+JSON）</button>
+      <button id="btnBatch" class="small" title="一次选择多张图片，按当前参数逐张计算并加入批量队列，可逐张载入编辑">批量导入…</button>
+      <input id="batchFiles" type="file" accept="image/png,image/jpeg,image/webp" multiple style="display:none" />
+      <button id="btn3d" class="small">3D 预览</button>
+      <button id="btnLoadJson" class="small" title="载入本工具导出的 *.json 工程，恢复调色/手改/布局参数（不重新抠图量化）">载入项目 JSON…</button>
+      <input id="projectFile" type="file" accept=".json,application/json" style="display:none" />
+    </div>
+    <div class="palbar" id="palbar"></div>
+    <div class="canvas-wrap"><canvas id="cv" width="10" height="10"></canvas></div>
+    <div id="amsNotice" class="notice"></div>
+    <div id="pauseNotice" class="notice"></div>
+    <div id="batchPanel" class="notice">
+      <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><b>批量队列</b><span id="batchInfo"></span><button id="btnBatchZip" class="small">导出队列 ZIP</button><button id="btnBatchClear" class="small">清空队列</button></div>
+      <div id="batchList" style="margin-top:6px"></div>
+    </div>
+    <div id="panel3d" style="display:none;margin-top:8px">
+      <canvas id="pv3d" width="920" height="560" style="max-width:100%;height:auto;border:1px solid #ddd;border-radius:10px;background:#fff"></canvas>
+      <div class="hint">真三维 WebGL 预览网格（由当前像素/高度实时生成，不是外部模型或切片结果）。<b>按住拖动可任意方向 360° 旋转</b>（可翻到底面/背面）；滚轮缩放，双击重置视角；<button id="btn3dRefresh" class="small">刷新 3D 预览</button></div>
+    </div>
+    <div class="hint">左键：染色；右键：撤销；中键：以当前颜色填充连通区域（点某颜色/空白区域一键填色）；拖动 T / M 手柄移动挂耳 / 磁铁槽。</div>
+    <div class="islands">
+      <div class="muted" id="islandsTitle">悬浮岛 / 连通块</div>
+      <div id="islands"></div>
+      <button id="btnApplyIslands" class="small" style="margin-top:4px">应用岛屿策略</button>
+    </div>
+    <div id="message"></div>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+const $ = id => document.getElementById(id);
+let toastTimer = null;
+function showToast(msg, ms = 4000, kind = '') {
+  const t = $('toast'); if (!t) return;
+  t.textContent = msg; t.className = 'show' + (kind ? ' ' + kind : '');
+  if (toastTimer) clearTimeout(toastTimer);
+  if (ms > 0) toastTimer = setTimeout(() => { t.className = ''; }, ms);
+}
+let state = null, file = null, origImg = null, labels = null;
+let palette = [], paletteTypes = [], disabled = new Set(), selectedColor = 0;
+let plan = {}, grid = { W: 10, H: 10 }, overlay = null, magItems = [];
+let userPresets = [], pendingFilament = null;
+let batchItems = [], batchFailures = [], batchBusy = false;
+let pendingMagRescale = false;
+let undoStack = [], drawing = false, lastCell = null, drag = null, handles = [];
+let presets = { printers: [], filament_types: ['PLA Basic'] };
+
+const presetsForms = {
+  keychain: { target: 55, tab: { enabled: true, width: 14, depth: 8, radius: 3, overlap: 2, hole_d: 4.5 }, mag: false, shape: 'silhouette' },
+  pendant:  { target: 40, tab: { enabled: true, width: 9,  depth: 6, radius: 2.5, overlap: 2, hole_d: 3.2 }, mag: false, shape: 'silhouette' },
+  magnet:   { target: 70, tab: { enabled: false }, mag: true, shape: 'rect' }
+};
+const reprocessIds = new Set(['form','target_w_mm','nozzle_mm','detail_boost','cell_mm','colors','bg_mode','shape','border_mm','island_mode','bridge_mm','smooth_refine','geometry']);
+const SHRINK_PCT = {
+  'PLA Basic': 0.3, 'PLA Matte': 0.3, 'PLA Translucent': 0.3, 'PLA Silk': 0.3, 'PLA-CF': 0.2,
+  'PETG Basic': 0.4, 'PETG Translucent': 0.4, 'PETG-CF': 0.2, 'ABS': 0.7, 'ASA': 0.6,
+  'TPU 95A': 0.6, 'PC': 0.6, 'PA-CF': 0.3
+};
+function baseFilamentType() { return $('transparent_base').checked ? 'PLA Translucent' : (paletteTypes[0] || 'PLA Basic'); }
+function magShrinkPct() {
+  const v = parseFloat($('mag_shrink').value);
+  if (!isNaN(v)) return Math.min(5, Math.max(0, v));
+  return (SHRINK_PCT[baseFilamentType()] ?? 0.4);
+}
+
+function num(id, d) { const v = parseFloat($(id).value); return isNaN(v) ? d : v; }
+function parsePositions(s) {
+  const out = [];
+  (s || '').split(';').forEach(p => { const a = p.split(','); if (a.length === 2) { const x = parseFloat(a[0]), y = parseFloat(a[1]); if (!isNaN(x) && !isNaN(y)) out.push([x, y]); } });
+  return out;
+}
+function amsLimit() {
+  // 开启“多 AMS”后即可自由设置颜色数（上限 32）；AMS 数量仅用于槽位编组显示
+  return $('multi_ams').checked ? 32 : 4;
+}
+function syncAMS() {
+  const multi = $('multi_ams').checked;
+  $('transparent_base').disabled = !multi;
+  if (!multi) $('transparent_base').checked = false;
+  $('ams_count').disabled = !multi;
+  $('colors').max = amsLimit();
+}
+function resetDefaults() {
+  const d = {
+    form: 'keychain', target_w_mm: 55, nozzle_mm: '0.4', detail_boost: 1, cell_mm: '', colors: 4, bg_mode: 'remove',
+    shape: 'silhouette', border_mm: 0, island_mode: 'keep', bridge_mm: 2.5, base_mm: 2.4,
+    color_delta_mm: 0.6, plate_radius_mm: 4, margin_mm: 2, geometry: 'stepped', smooth_refine: '2',
+    layer_height_mm: 0.20, first_layer_height_mm: '',
+    tab_enabled: true, tab_side: 'top', tab_pos: 0.5, tab_shape: 'rounded_rect', tab_radius: 3,
+    tab_width: 14, tab_depth: 8, tab_overlap: 2, tab_hole: 'round', tab_hole_d: 4.5,
+    mag_enabled: false, insert_pauses: true, mag_shape: 'circle', mag_count: 1, mag_d: 20, mag_w: 20, mag_h: 10,
+    mag_r: 2, mag_thickness: 1.0, mag_clr: 0.2, mag_depth_clr: 0.2, mag_shrink: '', mag_bottom: 0.4, mag_top: '', mag_align: true, mag_pos: '',
+    multi_ams: false, ams_count: '1', transparent_base: false,
+    overlay: 100, grid_on: false, eraser: false, brush_size: 1
+  };
+  Object.entries(d).forEach(([k, v]) => { const el = $(k); if (!el) return; if (el.type === 'checkbox') el.checked = !!v; else el.value = v; });
+  if (presets.printers && presets.printers.includes('Bambu Lab A1 0.4 nozzle')) $('printer').value = 'Bambu Lab A1 0.4 nozzle';
+  plan = {}; disabled = new Set(); paletteTypes = []; undoStack = []; magItems = []; pendingFilament = null;
+  $('colors').max = 4;
+  syncAMS(); renderMagItems(); buildPaletteBar();
+  if (state) { doProcess(false); } else { setMsg('已恢复默认参数（请选择图片）'); }
+}
+function formLabel() { return ({ magnet: '冰箱贴', keychain: '钥匙扣', pendant: '挂件' })[$('form').value] || '模型'; }
+function suggestPresetName() {
+  const p = [formLabel()];
+  const boost = Math.round(num('detail_boost', 1));
+  if (boost > 1) p.push('增强x' + boost);
+  if ($('multi_ams').checked) p.push($('ams_count').value + 'AMS');
+  if ($('transparent_base').checked) p.push('透明底');
+  p.push(Math.round(num('colors', 4)) + '色');
+  if ($('tab_enabled').checked && $('form').value !== 'magnet') p.push('挂耳' + ({ top: '上', bottom: '下', left: '左', right: '右' }[$('tab_side').value] || ''));
+  if ($('mag_enabled').checked) p.push(Math.round(num('mag_count', 1)) + '磁铁');
+  p.push($('geometry').value === 'smooth' ? '平滑' : '浮雕');
+  return p.join('-');
+}
+function refreshPresetList(selectName) {
+  const sel = $('upSelect'); if (!sel) return; sel.innerHTML = '';
+  userPresets.forEach(p => { const o = document.createElement('option'); o.value = p.name; o.textContent = p.name; sel.appendChild(o); });
+  if (selectName && Array.from(sel.options).some(o => o.value === selectName)) sel.value = selectName;
+}
+async function loadUserPresetList(selectName) {
+  try {
+    const r = await fetch('/api/userpresets');
+    if (r.ok) { const j = await r.json(); userPresets = j.presets || []; refreshPresetList(selectName); }
+  } catch (e) { }
+}
+function _setField(id, v, isCheck) {
+  const el = $(id); if (!el) return;
+  if (isCheck) el.checked = !!v;
+  else el.value = (v === null || v === undefined) ? '' : v;
+}
+function applyPresetData(p) {
+  p = p || {};
+  _setField('form', p.form || 'keychain');
+  _setField('target_w_mm', p.target_w_mm ?? 55);
+  _setField('printer', p.printer || '');
+  _setField('nozzle_mm', p.nozzle_mm ?? 0.4);
+  _setField('detail_boost', p.detail_boost ?? 1);
+  _setField('layer_height_mm', p.layer_height_mm ?? 0.20);
+  _setField('first_layer_height_mm', (p.first_layer_height_mm === null || p.first_layer_height_mm === undefined) ? '' : p.first_layer_height_mm);
+  _setField('cell_mm', (p.cell_mm === null || p.cell_mm === undefined) ? '' : p.cell_mm);
+  _setField('colors', p.colors ?? 4);
+  _setField('bg_mode', p.bg_mode || 'remove');
+  _setField('shape', p.shape || 'silhouette');
+  _setField('border_mm', p.border_mm ?? 0);
+  _setField('island_mode', p.island_mode || 'keep');
+  _setField('bridge_mm', p.bridge_mm ?? 2.5);
+  _setField('geometry', p.geometry || 'stepped');
+  _setField('smooth_refine', p.smooth_refine ?? 2);
+  _setField('base_mm', p.base_mm ?? 2.4);
+  _setField('color_delta_mm', p.color_delta_mm ?? 0.6);
+  _setField('plate_radius_mm', p.plate_radius_mm ?? 4);
+  _setField('margin_mm', p.margin_mm ?? 2);
+  const t = p.tab || {};
+  _setField('tab_enabled', t.enabled ?? true, true);
+  _setField('tab_side', t.side || 'top');
+  _setField('tab_pos', t.pos ?? 0.5);
+  _setField('tab_shape', t.shape || 'rounded_rect');
+  _setField('tab_radius', t.radius_mm ?? 3);
+  _setField('tab_width', t.width_mm ?? 14);
+  _setField('tab_depth', t.depth_mm ?? 8);
+  _setField('tab_overlap', t.overlap_mm ?? 2);
+  _setField('tab_hole', t.hole || 'round');
+  _setField('tab_hole_d', t.hole_d_mm ?? 4.5);
+  const m = p.magnet || {};
+  _setField('mag_enabled', m.enabled ?? false, true);
+  _setField('insert_pauses', (p.insert_pauses ?? m.insert_pauses ?? true), true);
+  _setField('mag_shape', m.shape || 'circle');
+  _setField('mag_count', m.count ?? 1);
+  _setField('mag_d', m.d_mm ?? 20);
+  _setField('mag_w', m.w_mm ?? 20);
+  _setField('mag_h', m.h_mm ?? 10);
+  _setField('mag_r', m.radius_mm ?? 2);
+  const dc = m.depth_clearance_mm ?? 0.2;
+  const legacyMag = (m.thickness_mm === undefined && m.depth_mm !== undefined);
+  _setField('mag_thickness', legacyMag ? Math.max(0.2, (m.depth_mm ?? 1.2) - dc) : (m.thickness_mm ?? 1.0));
+  _setField('mag_clr', m.clearance_mm ?? 0.2);
+  _setField('mag_depth_clr', dc);
+  _setField('mag_shrink', (m.shrinkage_pct === null || m.shrinkage_pct === undefined) ? '' : m.shrinkage_pct);
+  _setField('mag_bottom', m.bottom_mm ?? 0);
+  _setField('mag_top', legacyMag ? (m.depth_mm ?? '') : (m.top_mm ?? ''));
+  _setField('mag_align', legacyMag ? false : (m.align_layers ?? true), true);
+  _setField('mag_pos', Array.isArray(m.positions) && m.positions.length ? m.positions.map(q => q[0] + ',' + q[1]).join(';') : '');
+  _setField('multi_ams', p.multi_ams ?? false, true);
+  _setField('ams_count', String(p.ams_count ?? 1));
+  _setField('transparent_base', p.transparent_base ?? false, true);
+  magItems = Array.isArray(m.items) ? m.items.map(it => {
+    const o = Object.assign({}, it);
+    if (o.thickness_mm === undefined && o.depth_mm !== undefined) {
+      const dv = parseFloat(o.depth_mm);
+      if (!isNaN(dv)) o.thickness_mm = Math.max(0.1, dv - (parseFloat(dc) || 0.2));
+      delete o.depth_mm;
+    }
+    return o;
+  }) : [];
+  const cnt = Math.max(1, Math.min(12, Math.round(num('mag_count', 1))));
+  while (magItems.length < cnt) magItems.push({}); magItems.length = cnt;
+  if (p.printer && Array.from($('printer').options).some(o => o.value === p.printer)) $('printer').value = p.printer;
+  syncAMS(); renderMagItems(); plan = {}; undoStack = [];
+  pendingFilament = { palette: p.palette || null, types: p.paletteTypes || null, disabled: p.disabled || [] };
+  if (state) doProcess(false);
+  else { buildPaletteBar(); draw(); setMsg('已加载预设（选择图片后生效）：' + $('upName').value); }
+}
+async function saveUserPreset() {
+  const cfg = collectConfig();
+  const name = ($('upName').value || '').trim() || suggestPresetName();
+  const preset = Object.assign({}, cfg, {
+    island_plan: {}, multi_ams: $('multi_ams').checked, ams_count: parseInt($('ams_count').value || '1', 10),
+    transparent_base: $('transparent_base').checked, palette: palette.slice(), paletteTypes: paletteTypes.slice(), disabled: Array.from(disabled)
+  });
+  try {
+    const r = await fetch('/api/userpresets', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, preset: preset }) });
+    if (!r.ok) { setMsg(await r.text()); return; }
+    const j = await r.json(); userPresets = j.presets || []; refreshPresetList(name); $('upName').value = name; setMsg('已保存预设：' + name);
+  } catch (e) { setMsg('保存预设失败: ' + e); }
+}
+function loadSelectedPreset() {
+  const name = $('upSelect').value; const item = userPresets.find(p => p.name === name);
+  if (!item) { setMsg('请选择要加载的预设'); return; }
+  $('upName').value = name; applyPresetData(item.preset); setMsg('已加载预设：' + name);
+}
+async function deleteSelectedPreset() {
+  const name = $('upSelect').value; if (!name) return;
+  if (!confirm('删除预设 "' + name + '" ？')) return;
+  try {
+    const r = await fetch('/api/userpresets/delete', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name }) });
+    if (r.ok) { const j = await r.json(); userPresets = j.presets || []; refreshPresetList(); setMsg('已删除预设：' + name); }
+  } catch (e) { setMsg('删除失败: ' + e); }
+}
+function renderMagItems() {
+  const n = Math.max(1, Math.min(12, Math.round(num('mag_count', 1))));
+  while (magItems.length < n) magItems.push({});
+  magItems.length = n;
+  const box = $('magItems'); if (!box) return;
+  box.innerHTML = '';
+  const gd = $('mag_d').value, gw = $('mag_w').value, gh = $('mag_h').value, gth = $('mag_thickness').value;
+  magItems.forEach((it, i) => {
+    const row = document.createElement('div'); row.className = 'row2'; row.style.marginTop = '3px';
+    const mk = (html) => { const w = document.createElement('div'); w.innerHTML = html; return w; };
+    const shapeSel = `<select data-mi="${i}" data-mk="shape">
+        <option value="">全局</option>
+        <option value="circle"${it.shape === 'circle' ? ' selected' : ''}>圆</option>
+        <option value="rect"${it.shape === 'rect' ? ' selected' : ''}>矩形</option>
+        <option value="rounded"${it.shape === 'rounded' ? ' selected' : ''}>圆角矩形</option></select>`;
+    row.appendChild(mk(`<label>#${i + 1} 形状</label>${shapeSel}`));
+    row.appendChild(mk(`<label>Ø</label><input data-mi="${i}" data-mk="d_mm" type="number" step="0.5" placeholder="${gd}" value="${it.d_mm ?? ''}" />`));
+    row.appendChild(mk(`<label>宽</label><input data-mi="${i}" data-mk="w_mm" type="number" step="0.5" placeholder="${gw}" value="${it.w_mm ?? ''}" />`));
+    row.appendChild(mk(`<label>高</label><input data-mi="${i}" data-mk="h_mm" type="number" step="0.5" placeholder="${gh}" value="${it.h_mm ?? ''}" />`));
+    row.appendChild(mk(`<label>厚</label><input data-mi="${i}" data-mk="thickness_mm" type="number" step="0.1" placeholder="${gth}" value="${it.thickness_mm ?? ''}" />`));
+    box.appendChild(row);
+  });
+  box.onchange = (e) => {
+    const t = e.target; const mi = t.dataset.mi, mk2 = t.dataset.mk; if (mi === undefined) return;
+    const idx = parseInt(mi); if (!magItems[idx]) magItems[idx] = {};
+    if (t.value === '') { if (mk2 === 'shape') delete magItems[idx].shape; else delete magItems[idx][mk2]; }
+    else if (mk2 === 'shape') magItems[idx].shape = t.value;
+    else magItems[idx][mk2] = parseFloat(t.value);
+    scheduleOverlay();
+  };
+}
+function collectConfig() {
+  const magCount = Math.max(1, Math.min(12, Math.round(num('mag_count', 1))));
+  const items = magItems.slice(0, magCount).map(it => {
+    const o = {};
+    if (it.shape) o.shape = it.shape;
+    ['d_mm', 'w_mm', 'h_mm', 'radius_mm', 'thickness_mm', 'clearance_mm', 'depth_clearance_mm', 'depth_mm'].forEach(k => {
+      const v = parseFloat(it[k]); if (!isNaN(v)) o[k] = v;
+    });
+    return o;
+  });
+  const lhRaw = parseFloat($('layer_height_mm').value);
+  const lh = Math.min(0.24, Math.max(0.04, isNaN(lhRaw) ? 0.2 : lhRaw));
+  const flRaw = parseFloat($('first_layer_height_mm').value);
+  const flh = isNaN(flRaw) ? null : Math.min(0.24, Math.max(0.04, flRaw));
+  const shrinkRaw = parseFloat($('mag_shrink').value);
+  const shrinkPct = isNaN(shrinkRaw) ? null : Math.min(5, Math.max(0, shrinkRaw));
+  return {
+    form: $('form').value,
+    target_w_mm: num('target_w_mm', 55),
+    printer: $('printer').value || '',
+    nozzle_mm: num('nozzle_mm', 0.4),
+    detail_boost: Math.min(4, Math.max(1, Math.round(num('detail_boost', 1)))),
+    layer_height_mm: lh,
+    first_layer_height_mm: flh,
+    base_filament_type: baseFilamentType(),
+    cell_mm: $('cell_mm').value === '' ? null : num('cell_mm', 0.6),
+    colors: Math.max(2, Math.min(amsLimit(), Math.round(num('colors', 4)))),
+    bg_mode: $('bg_mode').value,
+    shape: $('shape').value,
+    border_mm: num('border_mm', 0),
+    island_mode: $('island_mode').value,
+    bridge_mm: num('bridge_mm', 2.5),
+    insert_pauses: $('insert_pauses').checked,
+    island_plan: plan,
+    geometry: $('geometry').value,
+    smooth_refine: Math.min(4, Math.max(1, Math.round(num('smooth_refine', 2)))),
+    base_mm: num('base_mm', 2.4),
+    color_delta_mm: num('color_delta_mm', 0.6),
+    plate_radius_mm: num('plate_radius_mm', 4),
+    margin_mm: num('margin_mm', 2),
+    tab: {
+      enabled: $('tab_enabled').checked, side: $('tab_side').value, pos: num('tab_pos', 0.5),
+      shape: $('tab_shape').value, width_mm: num('tab_width', 14), depth_mm: num('tab_depth', 8),
+      radius_mm: num('tab_radius', 3), overlap_mm: num('tab_overlap', 2),
+      hole: $('tab_hole').value, hole_d_mm: num('tab_hole_d', 4.5)
+    },
+    magnet: {
+      enabled: $('mag_enabled').checked, insert_pauses: $('insert_pauses').checked,
+      shape: $('mag_shape').value, d_mm: num('mag_d', 20),
+      w_mm: num('mag_w', 20), h_mm: num('mag_h', 10), radius_mm: num('mag_r', 2),
+      thickness_mm: num('mag_thickness', 1.0), depth_clearance_mm: num('mag_depth_clr', 0.2),
+      clearance_mm: num('mag_clr', 0.2), shrinkage_pct: shrinkPct,
+      bottom_mm: num('mag_bottom', 0.4),
+      top_mm: $('mag_top').value === '' ? null : num('mag_top', 0),
+      align_layers: $('mag_align').checked,
+      count: magCount, positions: parsePositions($('mag_pos').value),
+      items: items
+    }
+  };
+}
+function applyPreset(form) {
+  const p = presetsForms[form]; if (!p) return;
+  $('target_w_mm').value = p.target;
+  $('shape').value = p.shape;
+  $('tab_enabled').checked = p.tab.enabled;
+  if (p.tab.enabled) {
+    $('tab_width').value = p.tab.width; $('tab_depth').value = p.tab.depth;
+    $('tab_radius').value = p.tab.radius; $('tab_overlap').value = p.tab.overlap;
+    $('tab_hole_d').value = p.tab.hole_d;
+  }
+  $('mag_enabled').checked = p.mag;
+}
+function encodeI16(arr) {
+  const u8 = new Uint8Array(arr.buffer, arr.byteOffset, arr.byteLength);
+  let s = ''; const chunk = 0x8000;
+  for (let i = 0; i < u8.length; i += chunk) s += String.fromCharCode.apply(null, u8.subarray(i, i + chunk));
+  return btoa(s);
+}
+function decodeI16(b64, n) {
+  const bin = atob(b64); const u8 = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u8[i] = bin.charCodeAt(i);
+  return new Int16Array(u8.buffer).slice(0, n);
+}
+function decodeMask(b64, W, H) {
+  const bin = atob(b64 || ''); const u8 = new Uint8Array(W * H);
+  for (let i = 0; i < Math.min(bin.length, W * H); i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+function setMsg(s) { $('message').textContent = s || ''; }
+function setStatus(s) { document.title = s ? 'meme3d Studio - ' + s : 'meme3d Studio'; }
+function slotLabel(i) {
+  const slot = i + 1 + ($('transparent_base').checked ? 1 : 0);
+  if ($('multi_ams').checked) return '槽' + slot + ' AMS' + Math.ceil(slot / 4) + '-' + (((slot - 1) % 4) + 1);
+  return '槽' + slot;
+}
+function officialSlots(printer) {
+  const n = printer || '';
+  if (/Bambu Lab A1( mini)? /.test(n)) return 4;
+  if (/Bambu Lab H3C /.test(n)) return 9;
+  return null;
+}
+function _esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function updateNotices() {
+  const amsBox = $('amsNotice'); if (!amsBox) return;
+  const active = palette.length - disabled.size + ($('transparent_base').checked ? 1 : 0);
+  const printer = $('printer').value || '';
+  const cap = officialSlots(printer);
+  if (cap && active > cap) {
+    amsBox.style.display = 'block';
+    amsBox.innerHTML = '⚠ 当前 3MF 有 <b>' + active + '</b> 个耗材槽，超过所选机型 <b>' + _esc(printer) + '</b> 的官方 AMS 上限（' + cap + ' 色）。Bambu Studio 可能提示「3MF 文件配置无效」，并按近似色替换/打乱颜色顺序；可改用 OrcaSlicer（颜色与顺序已验证正确）、换用官方支持 ' + active + ' 色的机型，或把多余的槽位禁用。非官方扩容 AMS 也建议用 OrcaSlicer 打开。';
+  } else if (!cap && active > 4) {
+    amsBox.style.display = 'block';
+    amsBox.innerHTML = 'ℹ 当前 3MF 有 <b>' + active + '</b> 个耗材槽。Bambu Studio 按机型限制官方 AMS 数量（如 A1 官方 4 色、H3C 官方 9 色）；超出时可能提示「3MF 文件配置无效」并近似替换/打乱颜色。OrcaSlicer 已验证能正确读取颜色与顺序；非官方扩容 AMS 建议用 OrcaSlicer。';
+  } else {
+    amsBox.style.display = 'none';
+  }
+  const mf = $('magFitInfo');
+  if (mf) {
+    if (!$('mag_enabled').checked) mf.textContent = '';
+    else {
+      const n = Math.max(1, Math.min(12, Math.round(num('mag_count', 1))));
+      const dc = Math.max(0, num('mag_depth_clr', 0.2));
+      const lh = Math.min(0.24, Math.max(0.04, num('layer_height_mm', 0.2)));
+      const sp = magShrinkPct(); const fac = 1.0 / (1.0 - sp / 100.0);
+      const bottom = Math.max(0, num('mag_bottom', 0.4));
+      const align = $('mag_align').checked;
+      const topVal = $('mag_top').value;
+      const globalTop = topVal === '' ? null : Math.max(0, parseFloat(topVal) || 0);
+      const thGlobal = Math.max(0.1, num('mag_thickness', 1.0));
+      const reqs = [], tops = [], hs = [];
+      for (let i = 0; i < n; i++) {
+        const it = magItems[i] || {};
+        const tt = parseFloat(it.thickness_mm);
+        const th = isNaN(tt) ? thGlobal : tt;
+        const req = (th + dc) * fac;
+        let reqRound = req;
+        if (align) reqRound = Math.max(lh, Math.ceil(req / lh - 1e-9) * lh);
+        const top = globalTop === null ? bottom + reqRound : globalTop;
+        reqs.push(req); tops.push(top); hs.push(top - bottom);
+      }
+      const uniqTops = [...new Set(tops.map(v => v.toFixed(2)))];
+      const uniqHs = [...new Set(hs.map(v => v.toFixed(2)))];
+      const base = num('base_mm', 2.4);
+      const maxTop = Math.max(...tops);
+      const needMin = Math.min(...reqs);
+      let t2 = '模型估算：槽底 <b>' + bottom.toFixed(2) + ' mm</b> · 槽顶 <b>' + uniqTops.join(' / ') + ' mm</b> · 槽高 <b>' + uniqHs.join(' / ') + ' mm</b>';
+      t2 += '（磁铁厚+厚度余量 ' + dc.toFixed(2) + '；冷缩率 ' + sp.toFixed(2) + '% 已补偿，模型所需最小槽高 ' + needMin.toFixed(2) + ' mm' + (align ? '；已向上取层高 ' + lh.toFixed(2) + 'mm 的整数倍' : '') + '）';
+      t2 += '；槽顶以上剩余壁厚 ' + Math.max(0, base - maxTop).toFixed(2) + ' mm' + (maxTop > base ? '（槽顶超过底板顶面！）' : '') + '。';
+      mf.innerHTML = t2;
+    }
+  }
+  const pn = $('pauseNotice');
+  if (!$('mag_enabled').checked) { if (pn) pn.style.display = 'none'; return; }
+  let txt = '🛑 磁铁槽暂停：会在<b>封顶层之前的最后一层打印完后</b>暂停（切片器中的暂停标记属于封顶层起点），放入磁铁后继续打印封顶层；相同槽顶高度合并为一次，不同槽顶高度分别暂停。';
+  if (overlay && overlay.pause_plans && overlay.pause_plans.length) {
+    const lh = overlay.layer_height_mm || 0.2;
+    const h1 = overlay.first_layer_height_mm || lh;
+    txt += ' 当前 ' + overlay.pause_plans.length + ' 个暂停：' +
+      overlay.pause_plans.map((p, i) => '#' + (i + 1) + ' 槽顶≈' + (p.depths || []).map(d => d.toFixed(2)).join('/') + 'mm → 暂停时刻 z=' + p.pause_z.toFixed(2) + 'mm、封顶层顶高 top_z=' + p.top_z.toFixed(2) + 'mm').join('；') +
+      '；按层高 ' + lh.toFixed(2) + 'mm' + (Math.abs(h1 - lh) > 1e-6 ? '、首层层高 ' + h1.toFixed(2) + 'mm' : '') + ' 计算。';
+  }
+  txt += $('insert_pauses').checked
+    ? ' 导出 3MF 已写入层暂停元数据（Metadata/custom_gcode_per_layer.xml）；若在 Bambu Studio/OrcaSlicer 层预览里没看到，请在切片器里手动加暂停（自适应/可变层高需自行核对）。'
+    : ' 未勾选“写入打印暂停”，请在切片器中手动添加暂停。';
+  if (pn) { pn.style.display = 'block'; pn.innerHTML = txt; }
+}
+function buildPaletteBar() {
+  const bar = $('palbar'); bar.innerHTML = '';
+  palette.forEach((hex, i) => {
+    const cnt = labels ? Array.from(labels).filter(v => v === i).length : 0;
+    const chip = document.createElement('div');
+    chip.className = 'chip' + (selectedColor === i ? ' active' : '') + (disabled.has(i) ? ' off' : '');
+    const ci = document.createElement('input'); ci.type = 'color'; ci.value = hex;
+    ci.oninput = () => { palette[i] = ci.value; draw(); };
+    ci.onclick = e => e.stopPropagation();
+    const en = document.createElement('input'); en.type = 'checkbox'; en.checked = !disabled.has(i);
+    en.title = '启用/禁用此槽（禁用后不启用该耗材，颜色会重映射到最近颜色）';
+    en.onclick = e => e.stopPropagation();
+    en.onchange = () => {
+      if (en.checked) disabled.delete(i); else {
+        if (disabled.size + 1 >= palette.length) { en.checked = true; setMsg('至少保留一个颜色槽'); return; }
+        if (i === 0) { en.checked = true; setMsg('底色槽不能禁用'); return; }
+        disabled.add(i);
+      }
+      buildPaletteBar();
+    };
+    const sel = document.createElement('select');
+    (presets.filament_types || ['PLA Basic']).forEach(t => { const o = document.createElement('option'); o.value = t; o.textContent = t; sel.appendChild(o); });
+    if (paletteTypes[i] && !Array.from(sel.options).some(o => o.value === paletteTypes[i])) { const o = document.createElement('option'); o.value = paletteTypes[i]; o.textContent = paletteTypes[i]; sel.appendChild(o); }
+    sel.value = paletteTypes[i] || 'PLA Basic';
+    sel.onclick = e => e.stopPropagation();
+    sel.onchange = () => { paletteTypes[i] = sel.value; };
+    const tx = document.createElement('span');
+    tx.textContent = slotLabel(i) + ' ' + hex + ' (' + cnt + ')';
+    chip.title = '点击选为画笔颜色';
+    chip.appendChild(en); chip.appendChild(ci); chip.appendChild(sel); chip.appendChild(tx);
+    chip.onclick = () => { selectedColor = i; $('eraser').checked = false; buildPaletteBar(); };
+    bar.appendChild(chip);
+  });
+  updateNotices();
+}
+function handlePositions() {
+  const out = [];
+  if (!overlay) return out;
+  const cell = overlay.cell, W = overlay.W, H = overlay.H;
+  if (overlay.tab_anchor_mm && $('tab_enabled').checked) {
+    out.push({ type: 'tab', index: 0, cx: overlay.tab_anchor_mm[0] / cell, cy: H - overlay.tab_anchor_mm[1] / cell });
+  }
+  (overlay.magnet_centers_mm || []).forEach((p, i) => {
+    if ($('mag_enabled').checked) out.push({ type: 'magnet', index: i, cx: p[0] / cell, cy: H - p[1] / cell });
+  });
+  return out;
+}
+function draw() {
+  if (!labels) return;
+  if (!overlay) { overlay = { W: grid.W, H: grid.H, pad: 0, cell: grid.cell_mm, _tab: null, _hole: null, _mag: null, image_bbox_mm: [0, grid.W * grid.cell_mm, 0, grid.H * grid.cell_mm] }; }
+  const cv = $('cv'), W = overlay.W, H = overlay.H, pad = overlay.pad;
+  const px = Math.max(2, Math.min(10, Math.floor(720 / Math.max(W, H))));
+  cv.width = W * px; cv.height = H * px;
+  const ctx = cv.getContext('2d');
+  ctx.globalAlpha = 1; ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height);
+  const Wi = grid.W, Hi = grid.H;
+  const overlayVal = num('overlay', 100) / 100;
+  if (origImg) { ctx.globalAlpha = 1; ctx.drawImage(origImg, pad * px, pad * px, Wi * px, Hi * px); }
+  ctx.globalAlpha = origImg ? overlayVal : 1;
+  for (let y = 0; y < Hi; y++) for (let x = 0; x < Wi; x++) {
+    const v = labels[y * Wi + x]; if (v < 0) continue;
+    ctx.fillStyle = palette[Math.min(v, palette.length - 1)];
+    ctx.fillRect((x + pad) * px, (y + pad) * px, px, px);
+  }
+  ctx.globalAlpha = Math.max(0.35, origImg ? overlayVal : 1);
+  const tab = overlay._tab, hole = overlay._hole, mag = overlay._mag;
+  const baseCol = palette[0] || '#ffffff';
+  if (tab) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const idx = y * W + x; if (!tab[idx]) continue;
+    if (x >= pad && x < pad + Wi && y >= pad && y < pad + Hi && labels[(y - pad) * Wi + (x - pad)] >= 0) continue;
+    ctx.fillStyle = baseCol; ctx.fillRect(x * px, y * px, px, px);
+  }
+  ctx.globalAlpha = 0.28;
+  if (mag) { ctx.fillStyle = '#ff7a00'; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (mag[y * W + x]) ctx.fillRect(x * px, y * px, px, px); }
+  if (hole) { ctx.fillStyle = '#ff3030'; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (hole[y * W + x]) ctx.fillRect(x * px, y * px, px, px); }
+  ctx.globalAlpha = 1;
+  if ($('grid_on').checked) {
+    ctx.strokeStyle = 'rgba(0,0,0,0.15)'; ctx.lineWidth = 1;
+    for (let x = 0; x <= W; x += 10) { ctx.beginPath(); ctx.moveTo(x * px, 0); ctx.lineTo(x * px, cv.height); ctx.stroke(); }
+    for (let y = 0; y <= H; y += 10) { ctx.beginPath(); ctx.moveTo(0, y * px); ctx.lineTo(cv.width, y * px); ctx.stroke(); }
+  }
+  handles = handlePositions();
+  handles.forEach(h => {
+    const x = h.cx * px, y = h.cy * px;
+    ctx.beginPath(); ctx.arc(x, y, 10, 0, Math.PI * 2);
+    ctx.fillStyle = h.type === 'tab' ? 'rgba(60,120,255,0.85)' : 'rgba(255,122,0,0.9)';
+    ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(h.type === 'tab' ? 'T' : 'M', x, y);
+  });
+  if (drag && drag.marker) {
+    ctx.beginPath(); ctx.arc(drag.marker.cx * px, drag.marker.cy * px, 9, 0, Math.PI * 2);
+    ctx.strokeStyle = '#e52'; ctx.lineWidth = 2; ctx.stroke();
+  }
+}
+function renderIslands() {
+  const box = $('islands'); box.innerHTML = '';
+  const list = (state && state.islands) || [];
+  list.slice(0, 300).forEach(isl => {
+    const row = document.createElement('div'); row.className = 'island-row';
+    const lab = document.createElement('span');
+    lab.textContent = '#' + isl.id + '  ' + isl.size + ' 格  [' + isl.bbox.join(',') + ']';
+    const sel = document.createElement('select');
+    ['keep', 'bridge', 'drop'].forEach(v => { const o = document.createElement('option'); o.value = v; o.textContent = { keep: '保留', bridge: '桥接', drop: '丢弃' }[v]; sel.appendChild(o); });
+    sel.value = plan[isl.id] || plan[String(isl.id)] || isl.action || 'keep';
+    if (isl.id === 1) { sel.value = 'keep'; sel.disabled = true; }
+    sel.onchange = () => { plan[isl.id] = sel.value; };
+    row.appendChild(lab); row.appendChild(sel); box.appendChild(row);
+  });
+  $('islandsTitle').textContent = '悬浮岛 / 连通块（' + list.length + ' 个；改选后点“应用岛屿策略”）';
+}
+function renderAll() {
+  buildPaletteBar(); draw(); renderIslands(); updateNotices();
+  const wmm = grid.W * grid.cell_mm, hmm = grid.H * grid.cell_mm;
+  const boost = Math.round(num('detail_boost', 1));
+  setStatus('已就绪：' + grid.W + '×' + grid.H + ' 格，cell=' + grid.cell_mm + 'mm，输出约 ' + wmm.toFixed(1) + '×' + hmm.toFixed(1) + 'mm' + (boost > 1 ? '（细节增强 ×' + boost + '）' : ''));
+}
+async function refreshOverlay(sanitize = true) {
+  if (!state || !labels) return;
+  try {
+    const oc = collectConfig(); oc.cell_mm = grid.cell_mm;
+    const res = await fetch('/api/overlay', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ config: oc, labels_b64: encodeI16(labels), width: grid.W, height: grid.H }) });
+    if (!res.ok) { setMsg(await res.text()); return; }
+    const ov = await res.json();
+    ov._tab = decodeMask(ov.tab_mask_b64, ov.W, ov.H);
+    ov._hole = decodeMask(ov.hole_mask_b64, ov.W, ov.H);
+    ov._mag = decodeMask(ov.magnet_mask_b64, ov.W, ov.H);
+    overlay = ov; draw(); updateNotices();
+    if (ov.warnings && ov.warnings.length) setMsg(ov.warnings.join('\n'));
+    if (sanitize && $('mag_enabled').checked && _fixOffscreenMagnets(ov)) {
+      await refreshOverlay(false);
+      return;
+    }
+  } catch (e) { setMsg('布局预览失败: ' + e); }
+}
+let overlayTimer = null;
+function scheduleOverlay() {
+  clearTimeout(overlayTimer);
+  overlayTimer = setTimeout(refreshOverlay, 250);
+}
+function pushUndo() { undoStack.push(labels.slice()); if (undoStack.length > 60) undoStack.shift(); }
+function undo() {
+  if (!undoStack.length) { setMsg('没有可撤销的操作'); return; }
+  labels = undoStack.pop(); setMsg(''); draw(); buildPaletteBar();
+}
+function estimateCanvasMM() {
+  // Same padding formula as backend _layout_for_export, using the NEW grid.
+  const cell = grid.cell_mm, Wi = grid.W, Hi = grid.H;
+  if ($('form').value === 'magnet') {
+    const margin = num('margin_mm', 2);
+    const mp = Math.ceil(margin / cell - 1e-9);
+    return [(Wi + 2 * mp) * cell, (Hi + 2 * mp) * cell];
+  }
+  let pad = 0;
+  if ($('tab_enabled').checked) pad = Math.ceil(num('tab_depth', 8) / cell - 1e-9) + 2;
+  return [(Wi + 2 * pad) * cell, (Hi + 2 * pad) * cell];
+}
+function rescaleMagPositions(oldC, newC) {
+  // magnet positions ("x,y;x,y", mm relative to canvas centre) are absolute mm;
+  // when detail boost / target width / form changes the plate size, scale them
+  // proportionally so handles stay inside the preview instead of going off-canvas.
+  const raw = $('mag_pos').value.trim(); if (!raw) return;
+  const pts = parsePositions(raw); if (!pts.length) return;
+  const fx = newC[0] / oldC[0], fy = newC[1] / oldC[1];
+  const cell = grid.cell_mm || 0.6;
+  const limx = Math.max(0, newC[0] / 2 - Math.max(cell * 2, 1.5));
+  const limy = Math.max(0, newC[1] / 2 - Math.max(cell * 2, 1.5));
+  const out = pts.map(p => [
+    Math.max(-limx, Math.min(limx, p[0] * fx)),
+    Math.max(-limy, Math.min(limy, p[1] * fy))
+  ]);
+  $('mag_pos').value = out.map(p => (Math.round(p[0] * 10) / 10) + ',' + (Math.round(p[1] * 10) / 10)).join(';');
+}
+function _fixOffscreenMagnets(ov) {
+  // safety net: if a stored position ends up outside the visible canvas,
+  // clamp it back inside so that its M handle can be grabbed again.
+  const cs = ov.magnet_centers_mm || []; if (!cs.length) return false;
+  const cw = ov.canvas_mm[0], ch = ov.canvas_mm[1];
+  const pad = Math.min(Math.max((ov.cell || 0.6) * 2, 1.5), Math.min(cw, ch) * 0.1);
+  const out = []; let bad = false;
+  for (const p of cs) {
+    const x = Math.max(pad, Math.min(cw - pad, p[0]));
+    const y = Math.max(pad, Math.min(ch - pad, p[1]));
+    if (Math.abs(x - p[0]) > 1e-6 || Math.abs(y - p[1]) > 1e-6) bad = true;
+    out.push([x - cw / 2, y - ch / 2]);
+  }
+  if (!bad) return false;
+  $('mag_pos').value = out.map(p => (Math.round(p[0] * 10) / 10) + ',' + (Math.round(p[1] * 10) / 10)).join(';');
+  return true;
+}
+async function doProcess(upload) {
+  if (!upload && !state) return;
+  const cfg = collectConfig();
+  const oldCanvas = overlay && overlay.canvas_mm ? overlay.canvas_mm.slice() : null;
+  if (upload) { if (!file) { setMsg('请先选择图片'); return; } plan = {}; }
+  const fd = new FormData();
+  fd.append('config', JSON.stringify(cfg));
+  if (upload) fd.append('file', file); else fd.append('image_id', state.image_id);
+  setStatus('处理中…'); setMsg('');
+  try {
+    const res = await fetch('/api/process', { method: 'POST', body: fd });
+    if (!res.ok) { setMsg(await res.text()); return; }
+    const oldPal = palette, oldTypes = paletteTypes, oldDisabled = disabled;
+    const j = await res.json();
+    state = j; grid = j.grid;
+    if (!upload && pendingMagRescale && oldCanvas && $('mag_enabled').checked) {
+      const newCanvas = estimateCanvasMM();
+      if (Math.abs(newCanvas[0] - oldCanvas[0]) > 1e-6 || Math.abs(newCanvas[1] - oldCanvas[1]) > 1e-6) {
+        rescaleMagPositions(oldCanvas, newCanvas);
+      }
+    }
+    pendingMagRescale = false;
+    const newK = j.palette.length;
+    palette = (upload) ? j.palette.slice() : (oldPal.length === newK ? oldPal.slice() : j.palette.slice());
+    paletteTypes = (upload || oldTypes.length !== newK) ? palette.map(() => 'PLA Basic') : oldTypes.slice();
+    disabled = (upload) ? new Set() : new Set(Array.from(oldDisabled).filter(i => i > 0 && i < newK));
+    undoStack = [];
+    labels = decodeI16(j.labels_b64, grid.W * grid.H);
+    selectedColor = 0; $('eraser').checked = false;
+    if (pendingFilament) { applyPendingFilament(); pendingFilament = null; }
+    await refreshOverlay(); renderAll();
+    if (j.warnings && j.warnings.length) setMsg(j.warnings.join('\n'));
+  } catch (e) { setMsg('请求失败: ' + e); }
+}
+function applyPendingFilament() {
+  if (!pendingFilament) return;
+  const pf = pendingFilament;
+  if (Array.isArray(pf.types)) {
+    paletteTypes = palette.map((_, i) => pf.types[i] !== undefined ? pf.types[i] : (paletteTypes[i] || 'PLA Basic'));
+  }
+  if (Array.isArray(pf.palette) && pf.palette.length === palette.length) {
+    palette = pf.palette.slice();
+  } else if (Array.isArray(pf.palette) && pf.palette.length !== palette.length) {
+    setMsg('预设的颜色数量(' + pf.palette.length + ')与当前 K(' + palette.length + ')不一致：仅套用了耗材种类');
+  }
+  if (Array.isArray(pf.disabled)) {
+    disabled = new Set(pf.disabled.filter(i => typeof i === 'number' && i > 0 && i < palette.length));
+  }
+  buildPaletteBar();
+}
+function canvasPixel(e) {
+  const cv = $('cv'); const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) * cv.width / r.width;
+  const y = (e.clientY - r.top) * cv.height / r.height;
+  return [x, y];
+}
+function imageCellAt(e) {
+  if (!overlay) return null;
+  const cv = $('cv'); const r = cv.getBoundingClientRect();
+  const cx = Math.floor((e.clientX - r.left) * overlay.W / r.width);
+  const cy = Math.floor((e.clientY - r.top) * overlay.H / r.height);
+  return [cx, cy]; // canvas grid cells
+}
+function paintAtCell(cx, cy) {
+  if (!overlay) return;
+  const pad = overlay.pad, W = grid.W, H = grid.H;
+  const ix = cx - pad, iy = cy - pad;
+  if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
+  const v = $('eraser').checked ? -1 : selectedColor;
+  const bs = Math.max(1, Math.min(10, Math.round(num('brush_size', 1))));
+  const r = (bs - 1) / 2.0;
+  let changed = false;
+  for (let dy = -Math.floor(r); dy <= Math.ceil(r); dy++) for (let dx = -Math.floor(r); dx <= Math.ceil(r); dx++) {
+    const x = ix + dx, y = iy + dy;
+    if (x < 0 || y < 0 || x >= W || y >= H) continue;
+    const idx = y * W + x;
+    if (labels[idx] !== v) { labels[idx] = v; changed = true; }
+  }
+  if (changed) draw();
+}
+function floodFillCell(cx, cy) {
+  if (!overlay) return;
+  const pad = overlay.pad, W = grid.W, H = grid.H;
+  const ix = cx - pad, iy = cy - pad;
+  if (ix < 0 || iy < 0 || ix >= W || iy >= H) return;
+  const newVal = $('eraser').checked ? -1 : selectedColor;
+  const start = iy * W + ix; const target = labels[start];
+  if (target === newVal) return;
+  pushUndo();
+  const stack = [start]; const seen = new Uint8Array(W * H);
+  while (stack.length) {
+    const idx = stack.pop(); if (seen[idx]) continue; seen[idx] = 1;
+    if (labels[idx] !== target) continue;
+    labels[idx] = newVal;
+    const x = idx % W, y = (idx - x) / W;
+    if (x > 0) stack.push(idx - 1); if (x < W - 1) stack.push(idx + 1);
+    if (y > 0) stack.push(idx - W); if (y < H - 1) stack.push(idx + W);
+  }
+  draw(); buildPaletteBar();
+}
+async function finishHandleDrag(e) {
+  if (!drag || drag.kind !== 'handle' || !overlay) { drag = null; return; }
+  const [px, py] = canvasPixel(e);
+  const cell = overlay.cell, W = overlay.W, H = overlay.H;
+  const cx = px / (($('cv').width / overlay.W)), cy = py / (($('cv').height / overlay.H));
+  const x_mm = cx * cell, y_mm = (H - cy) * cell;
+  const h = drag;
+  drag = null;
+  if (h.handleType === 'tab') {
+    const [ix0, ix1, iy0, iy1] = overlay.image_bbox_mm;
+    const dists = [['top', iy1 - y_mm], ['bottom', y_mm - iy0], ['left', x_mm - ix0], ['right', ix1 - x_mm]];
+    dists.sort((a, b) => a[1] - b[1]);
+    const side = dists[0][0];
+    let pos = side === 'top' || side === 'bottom' ? (x_mm - ix0) / (ix1 - ix0) : (y_mm - iy0) / (iy1 - iy0);
+    pos = Math.min(1, Math.max(0, pos));
+    $('tab_side').value = side; $('tab_pos').value = pos.toFixed(2);
+  } else if (h.handleType === 'magnet') {
+    const cx0 = W * cell / 2, cy0 = H * cell / 2;
+    const rels = (overlay.magnet_centers_mm || []).map(p => [p[0] - cx0, p[1] - cy0]);
+    while (rels.length <= h.handleIndex) rels.push([0, 0]);
+    rels[h.handleIndex] = [x_mm - cx0, y_mm - cy0];
+    $('mag_pos').value = rels.map(p => (Math.round(p[0] * 2) / 2) + ',' + (Math.round(p[1] * 2) / 2)).join(';');
+  }
+  await refreshOverlay();
+}
+$('cv').addEventListener('contextmenu', e => e.preventDefault());
+$('cv').addEventListener('pointerdown', e => {
+  if (!labels) return;
+  const [px, py] = canvasPixel(e);
+  // right button -> undo
+  if (e.button === 2) { undo(); return; }
+  // middle button -> flood fill
+  if (e.button === 1) { e.preventDefault(); const c = imageCellAt(e); if (c) floodFillCell(c[0], c[1]); return; }
+  if (e.button !== 0) return;
+  // handle drag?
+  const hit = handles.find(h => { const hx = h.cx * (($('cv').width) / overlay.W), hy = h.cy * (($('cv').height) / overlay.H); return Math.hypot(px - hx, py - hy) < 14; });
+  if (hit) { drag = { kind: 'handle', handleType: hit.type, handleIndex: hit.index, marker: { cx: px / (($('cv').width) / overlay.W), cy: py / (($('cv').height) / overlay.H) } }; $('cv').setPointerCapture(e.pointerId); return; }
+  pushUndo(); drawing = true; $('cv').setPointerCapture(e.pointerId);
+  const c = imageCellAt(e); if (c) paintAtCell(c[0], c[1]);
+});
+$('cv').addEventListener('pointermove', e => {
+  if (drag && drag.kind === 'handle') {
+    const [px, py] = canvasPixel(e);
+    drag.marker = { cx: px / (($('cv').width) / overlay.W), cy: py / (($('cv').height) / overlay.H) };
+    draw(); return;
+  }
+  if (drawing) { const c = imageCellAt(e); if (c) paintAtCell(c[0], c[1]); }
+});
+$('cv').addEventListener('pointerup', async e => {
+  if (drag && drag.kind === 'handle') { await finishHandleDrag(e); return; }
+  if (drawing) { drawing = false; buildPaletteBar(); }
+});
+$('cv').addEventListener('pointercancel', () => { drawing = false; drag = null; });
+$('overlay').addEventListener('input', draw);
+$('grid_on').addEventListener('change', draw);
+$('form').addEventListener('change', () => { applyPreset($('form').value); });
+$('multi_ams').addEventListener('change', () => {
+  $('transparent_base').checked = $('multi_ams').checked;
+  if ($('multi_ams').checked) { $('colors').max = amsLimit(); setMsg('多 AMS 已开：颜色数 K 现在可设到 32，改完 K 后点「重新生成」'); }
+  syncAMS(); buildPaletteBar(); draw();
+});
+$('ams_count').addEventListener('change', () => { syncAMS(); });
+$('transparent_base').addEventListener('change', () => { buildPaletteBar(); draw(); });
+$('file').addEventListener('change', () => {
+  file = $('file').files[0]; if (!file) return;
+  const url = URL.createObjectURL(file); origImg = new Image();
+  origImg.onload = () => { applyPreset($('form').value); syncAMS(); doProcess(true); };
+  origImg.src = url;
+});
+$('btnProcess').addEventListener('click', () => doProcess(false));
+$('btnApplyIslands').addEventListener('click', () => doProcess(false));
+$('btnUndo').addEventListener('click', undo);
+$('btnReset').addEventListener('click', resetDefaults);
+$('upSave').addEventListener('click', saveUserPreset);
+$('upSuggest').addEventListener('click', () => { $('upName').value = suggestPresetName(); });
+$('upLoad').addEventListener('click', loadSelectedPreset);
+$('upDel').addEventListener('click', deleteSelectedPreset);
+$('mag_count').addEventListener('change', () => { renderMagItems(); scheduleOverlay(); });
+document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(); } });
+$('side').addEventListener('change', e => {
+  const id = e.target && e.target.id;
+  if (!id) return;
+  if (reprocessIds.has(id)) {
+    if (id === 'geometry' || id === 'smooth_refine') setMsg('已改变 3D 分支/平滑细化倍率：请点「重新生成」后再导出（避免网格与物理尺寸不一致）');
+    return;
+  }
+  if (id === 'multi_ams' || id === 'ams_count' || id === 'transparent_base') return;
+  scheduleOverlay();
+});
+$('printer').addEventListener('change', () => {
+  const m = $('printer').value.match(/ (0\.[0-9]) nozzle/);
+  if (m) $('nozzle_mm').value = m[1];
+  updateNotices();
+});
+// These changes alter the plate/canvas size: scale stored absolute magnet
+// offsets on the next successful reprocess so handles never leave the preview.
+['detail_boost', 'target_w_mm', 'form'].forEach(id => {
+  const el = $(id); if (el) el.addEventListener('change', () => { pendingMagRescale = true; });
+});
+async function runBatch() {
+  const fs = Array.from($('batchFiles').files || []); $('batchFiles').value = '';
+  if (!fs.length) return;
+  if (batchBusy) { showToast('上一批还在计算中，请稍等一会儿…', 3500, 'busy'); return; }
+  if (fs.length > 40) { setMsg('一次最多 40 张图片'); showToast('一次最多 40 张图片', 4000, 'warn'); return; }
+  const cfg = collectConfig();
+  const typeSnap = paletteTypes.slice();
+  const disabledSnap = Array.from(disabled);
+  batchItems = []; batchFailures = []; batchBusy = true;
+  renderBatchList();
+  setMsg(''); setStatus('批量计算中，请稍等一会儿…');
+  showToast('已选择 ' + fs.length + ' 张图片，正在批量计算，请稍等一会儿…（0/' + fs.length + '）', 0, 'busy');
+  let ok = 0;
+  for (let n = 0; n < fs.length; n++) {
+    const f = fs[n];
+    setStatus('批量计算中 ' + (n + 1) + '/' + fs.length + '：' + f.name + '，请稍等…');
+    showToast('正在批量计算 ' + (n + 1) + '/' + fs.length + '：' + f.name + '\n请稍等一会儿…', 0, 'busy');
+    try {
+      const fd = new FormData(); fd.append('config', JSON.stringify(cfg)); fd.append('file', f);
+      const res = await fetch('/api/process', { method: 'POST', body: fd });
+      if (!res.ok) throw new Error(((await res.text()) || ('HTTP ' + res.status)).trim());
+      const j = await res.json();
+      const K = j.palette.length;
+      const types = Array.from({ length: K }, (_, i) => typeSnap[i] || 'PLA Basic');
+      const dis = new Set(disabledSnap.filter(i => i > 0 && i < K));
+      const img = await new Promise((resolve, reject) => {
+        const im = new Image(); im.onload = () => resolve(im); im.onerror = () => reject(new Error('图片解码失败'));
+        im.src = URL.createObjectURL(f);
+      });
+      batchItems.push({ name: f.name, file: f, origImg: img, state: j, grid: j.grid, palette: j.palette.slice(), paletteTypes: types, disabled: dis, warnings: j.warnings || [] });
+      ok++;
+    } catch (e) { batchFailures.push({ name: f.name, error: String(e && e.message ? e.message : e) }); }
+    renderBatchList();
+  }
+  batchBusy = false;
+  const doneMsg = '计算完成：成功 ' + ok + ' 张' + (batchFailures.length ? '，失败 ' + batchFailures.length + ' 张' : '') + '。';
+  showToast(doneMsg + (batchItems.length ? '已载入第 1 张，点击队列可切换。' : ''), 6500, batchFailures.length ? 'warn' : 'done');
+  setStatus(doneMsg);
+  if (batchFailures.length) setMsg('批量导入失败：\n' + batchFailures.map(x => x.name + ' — ' + x.error).join('\n'));
+  if (batchItems.length) await loadBatchItem(0);
+}
+async function loadBatchItem(idx) {
+  const it = batchItems[idx]; if (!it) return;
+  state = it.state; grid = it.grid; palette = it.palette.slice();
+  labels = decodeI16(it.state.labels_b64, grid.W * grid.H);
+  paletteTypes = it.paletteTypes.slice(); disabled = new Set(it.disabled);
+  undoStack = []; plan = {}; selectedColor = 0; $('eraser').checked = false;
+  file = it.file; origImg = it.origImg; pendingFilament = null;
+  setStatus('正在载入：' + it.name + ' …');
+  await refreshOverlay(); renderAll();
+  setStatus('已载入：' + it.name + '（' + grid.W + '×' + grid.H + '，cell ' + grid.cell_mm + 'mm，批量队列 ' + (idx + 1) + '/' + batchItems.length + '）');
+  if (it.warnings && it.warnings.length) setMsg(it.warnings.join('\n')); else setMsg('');
+  renderBatchList();
+}
+function renderBatchList() {
+  const panel = $('batchPanel'); if (!panel) return;
+  const total = batchItems.length + batchFailures.length;
+  if (!total) { panel.style.display = 'none'; return; }
+  panel.style.display = 'block';
+  $('batchInfo').textContent = '：成功 ' + batchItems.length + ' 张' + (batchFailures.length ? '，失败 ' + batchFailures.length + ' 张' : '') + (batchBusy ? '（计算中…）' : '（点条目可载入编辑）');
+  const list = $('batchList'); list.innerHTML = '';
+  batchItems.forEach((it, i) => {
+    const b = document.createElement('button'); b.className = 'small' + (state && state === it.state ? ' primary' : '');
+    b.textContent = (i + 1) + '. ' + it.name; b.title = '载入编辑 ' + it.name;
+    b.onclick = () => loadBatchItem(i); list.appendChild(b);
+  });
+  batchFailures.forEach(f => {
+    const sp = document.createElement('span'); sp.className = 'muted'; sp.textContent = '✗ ' + f.name + '：' + f.error; list.appendChild(sp);
+  });
+  $('btnBatchZip').style.display = batchItems.length ? 'inline-block' : 'none';
+}
+function clearBatch() {
+  if (batchBusy) { showToast('还在计算中，请稍等一会儿…', 3000, 'busy'); return; }
+  batchItems = []; batchFailures = []; renderBatchList();
+}
+async function loadProjectFile(f) {
+  const txt = await f.text();
+  let j; try { j = JSON.parse(txt); } catch (e) { throw new Error('不是有效 JSON'); }
+  if (!j || !j.labels_b64 || !j.palette || !j.grid) throw new Error('不是 meme3d Studio 导出的项目 JSON');
+  const W = Number(j.grid.W), H = Number(j.grid.H);
+  if (!W || !H) throw new Error('缺少网格信息');
+  const labelsN = decodeI16(j.labels_b64, W * H);
+  const cfgObj = Object.assign({}, j.config || {});
+  const types = (Array.isArray(j.filament_types) ? j.filament_types : []).slice(0, j.palette.length);
+  while (types.length < j.palette.length) types.push('PLA Basic');
+  const transparent = !!j.transparent_base;
+  const presetObj = Object.assign({}, cfgObj, {
+    palette: j.palette.slice(), paletteTypes: types, disabled: [],
+    multi_ams: (Number(cfgObj.colors) > 4) || transparent, ams_count: 1,
+    transparent_base: transparent
+  });
+  const prevState = state;
+  state = null; pendingMagRescale = false;
+  applyPresetData(presetObj);
+  pendingFilament = null;
+  grid = { W: W, H: H, cell_mm: Number(j.cell_mm) || Number(cfgObj.cell_mm) || 0.6 };
+  palette = j.palette.slice(); paletteTypes = types.slice(); disabled = new Set();
+  labels = labelsN; selectedColor = 0; $('eraser').checked = false; undoStack = []; plan = {};
+  origImg = null; file = { name: (j.name || 'project') + '.png' };
+  state = { image_id: null, grid: grid, palette: palette.slice(), labels_b64: j.labels_b64, islands: [], warnings: Array.isArray(j.warnings) ? j.warnings : [] };
+  try {
+    await refreshOverlay(); renderAll();
+  } catch (e) { state = prevState; throw e; }
+  setMsg('');
+  setStatus('已载入项目 JSON：' + f.name + '（' + W + '×' + H + '，可直接编辑/导出；如需重新量化请重新选择图片）');
+  showToast('已载入项目：' + f.name + '。可继续编辑/导出。', 5000, 'done');
+}
+async function exportBatchZip() {
+  if (batchBusy) { showToast('还在计算中，请稍等一会儿…', 3000, 'busy'); return; }
+  if (!batchItems.length) { setMsg('队列里还没有可用图片'); return; }
+  const cfg = collectConfig();
+  cfg.base_filament_type = $('transparent_base').checked ? 'PLA Translucent' : (paletteTypes[0] || 'PLA Basic');
+  const fd = new FormData();
+  fd.append('config', JSON.stringify(cfg));
+  fd.append('palette_types', JSON.stringify(paletteTypes));
+  fd.append('disabled_indices', JSON.stringify(Array.from(disabled)));
+  fd.append('transparent_base', String($('transparent_base').checked));
+  batchItems.forEach(it => fd.append('files', it.file, it.name));
+  showToast('正在重新计算并打包 ' + batchItems.length + ' 张图片，请稍等一会儿…', 0, 'busy'); setStatus('批量导出 ZIP 计算中，请稍等…');
+  try {
+    const res = await fetch('/api/batch', { method: 'POST', body: fd });
+    if (!res.ok) throw new Error((await res.text()).trim());
+    const blob = await res.blob(); const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'meme3d_batch_' + batchItems.length + 'images.zip'; a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    showToast('批量导出 ZIP 完成：' + batchItems.length + ' 张（见 batch_summary.txt）。', 5500, 'done'); setStatus('批量导出完成');
+  } catch (e) { showToast('批量导出失败：' + e, 6000, 'warn'); setMsg('批量导出失败：' + e); setStatus(''); }
+}
+function shadeColor(hex, f) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || ''); if (!m) return hex || '#888888';
+  const n = parseInt(m[1], 16);
+  const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
+  const g = Math.min(255, Math.round(((n >> 8) & 255) * f));
+  const b = Math.min(255, Math.round((n & 255) * f));
+  return 'rgb(' + r + ',' + g + ',' + b + ')';
+}
+function draw3DPreview2D() {
+  const cv = $('pv3d'); if (!cv) return;
+  const ctx = cv.getContext('2d'); const CW = cv.width, CH = cv.height;
+  ctx.clearRect(0, 0, CW, CH); ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, CW, CH);
+  if (!overlay || !overlay.labels_b64) { setMsg('先生成预览再打开 3D 预览'); return; }
+  let labs; try { labs = decodeI16(overlay.labels_b64, overlay.W * overlay.H); } catch (e) { return; }
+  const W = overlay.W, H = overlay.H, cell = overlay.cell || grid.cell_mm || 0.6;
+  const base = num('base_mm', 2.4), delta = num('color_delta_mm', 0.6);
+  const smooth = $('geometry').value === 'smooth';
+  const step = Math.max(1, Math.ceil(Math.max(W, H) / 110));
+  const cols = [];
+  for (let i = 0; i < H; i += step) for (let j = 0; j < W; j += step) {
+    const l = labs[i * W + j]; if (l < 0) continue;
+    const zt = base + ((l > 0 || smooth) ? delta : 0);
+    cols.push([i, j, l, zt]);
+  }
+  cols.sort((a, b) => (a[0] + a[1]) - (b[0] + b[1]));
+  const top = base + delta;
+  const cosA = Math.cos(Math.PI / 6), sinA = 0.5;
+  const k = Math.min((CW - 50) / Math.max(1, (W + H) * cell * cosA), (CH - 50) / Math.max(1, (W + H) * cell * sinA + top));
+  const ox = CW / 2 + ((W - H) / 2) * cell * cosA * k;
+  const oy = 25 + top * k;
+  const iso = (x, y, z) => [ox + (x - y) * cosA * k, oy + (x + y) * sinA * k - z * k];
+  const s = step * cell;
+  for (const [i, j, l, zt] of cols) {
+    const x = j * cell, y = i * cell;
+    const hex = palette[l] || '#888888';
+    let p = iso(x + s, y, 0), q = iso(x + s, y + s, 0), r = iso(x + s, y + s, zt), u = iso(x + s, y, zt);
+    ctx.fillStyle = shadeColor(hex, 0.70); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.lineTo(r[0], r[1]); ctx.lineTo(u[0], u[1]); ctx.closePath(); ctx.fill();
+    p = iso(x, y + s, 0); q = iso(x + s, y + s, 0); r = iso(x + s, y + s, zt); u = iso(x, y + s, zt);
+    ctx.fillStyle = shadeColor(hex, 0.50); ctx.beginPath(); ctx.moveTo(p[0], p[1]); ctx.lineTo(q[0], q[1]); ctx.lineTo(r[0], r[1]); ctx.lineTo(u[0], u[1]); ctx.closePath(); ctx.fill();
+    const a1 = iso(x, y, zt), a2 = iso(x + s, y, zt), a3 = iso(x + s, y + s, zt), a4 = iso(x, y + s, zt);
+    ctx.fillStyle = shadeColor(hex, 1.0); ctx.beginPath(); ctx.moveTo(a1[0], a1[1]); ctx.lineTo(a2[0], a2[1]); ctx.lineTo(a3[0], a3[1]); ctx.lineTo(a4[0], a4[1]); ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = '#555'; ctx.font = '13px sans-serif';
+  ctx.fillText('3D 等轴示意 · 网格 ' + W + '×' + H + ' · cell ' + cell + 'mm · ' + (smooth ? 'smooth' : 'stepped') + ' · 采样步长 ' + step, 16, CH - 16);
+}
+let previewGL = null;
+function _mat4Perspective(fov, aspect, near, far) {
+  const f = 1.0 / Math.tan(fov / 2), nf = 1 / (near - far);
+  return [f / aspect, 0, 0, 0, 0, f, 0, 0, 0, 0, (far + near) * nf, -1, 0, 0, (2 * far * near) * nf, 0];
+}
+function _mat4LookAt(eye, center, up) {
+  let zx = eye[0] - center[0], zy = eye[1] - center[1], zz = eye[2] - center[2];
+  let len = Math.hypot(zx, zy, zz) || 1; zx /= len; zy /= len; zz /= len;
+  let xx = up[1] * zz - up[2] * zy, xy = up[2] * zx - up[0] * zz, xz = up[0] * zy - up[1] * zx;
+  len = Math.hypot(xx, xy, xz) || 1; xx /= len; xy /= len; xz /= len;
+  const yx = zy * xz - zz * xy, yy = zz * xx - zx * xz, yz = zx * xy - zy * xx;
+  return [xx, yx, zx, 0, xy, yy, zy, 0, xz, yz, zz, 0,
+    -(xx * eye[0] + xy * eye[1] + xz * eye[2]),
+    -(yx * eye[0] + yy * eye[1] + yz * eye[2]),
+    -(zx * eye[0] + zy * eye[1] + zz * eye[2]), 1];
+}
+function _mat4Multiply(a, b) {
+  const out = new Array(16).fill(0);
+  for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) {
+    let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + r] * b[c * 4 + k];
+    out[c * 4 + r] = s;
+  }
+  return out;
+}
+function _hexRGB(hex) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || '');
+  if (!m) return [0.8, 0.8, 0.8];
+  const n = parseInt(m[1], 16);
+  return [((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255];
+}
+function _quatFromAxisAngle(ax, ay, az, ang) {
+  const s = Math.sin(ang / 2), c = Math.cos(ang / 2);
+  return [ax * s, ay * s, az * s, c];
+}
+function _quatMul(a, b) {
+  const ax = a[0], ay = a[1], az = a[2], aw = a[3];
+  const bx = b[0], by = b[1], bz = b[2], bw = b[3];
+  return [aw * bx + ax * bw + ay * bz - az * by,
+    aw * by - ax * bz + ay * bw + az * bx,
+    aw * bz + ax * by - ay * bx + az * bw,
+    aw * bw - ax * bx - ay * by - az * bz];
+}
+function _quatNormalize(q) {
+  const l = Math.hypot(q[0], q[1], q[2], q[3]) || 1;
+  return [q[0] / l, q[1] / l, q[2] / l, q[3] / l];
+}
+function _quatToMat4(q) {
+  const x = q[0], y = q[1], z = q[2], w = q[3];
+  const xx = x * x, yy = y * y, zz = z * z, xy = x * y, xz = x * z, yz = y * z, wx = w * x, wy = w * y, wz = w * z;
+  return [1 - 2 * (yy + zz), 2 * (xy + wz), 2 * (xz - wy), 0,
+    2 * (xy - wz), 1 - 2 * (xx + zz), 2 * (yz + wx), 0,
+    2 * (xz + wy), 2 * (yz - wx), 1 - 2 * (xx + yy), 0,
+    0, 0, 0, 1];
+}
+function _defaultPreviewQuat() {
+  return _quatMul(_quatFromAxisAngle(1, 0, 0, -1.05), _quatFromAxisAngle(0, 0, 1, -0.6));
+}
+function initPreviewGL(cv) {
+  if (previewGL) return previewGL;
+  const gl = cv.getContext('webgl', { antialias: true, alpha: false, preserveDrawingBuffer: true }) ||
+    cv.getContext('experimental-webgl');
+  if (!gl) return null;
+  const vs = 'attribute vec3 aPos; attribute vec3 aCol; uniform mat4 uMVP; varying vec3 vCol; void main(){ gl_Position = uMVP * vec4(aPos, 1.0); vCol = aCol; }';
+  const fs = 'precision mediump float; varying vec3 vCol; void main(){ gl_FragColor = vec4(vCol, 1.0); }';
+  function sh(type, src) {
+    const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s);
+    if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s));
+    return s;
+  }
+  const prog = gl.createProgram();
+  gl.attachShader(prog, sh(gl.VERTEX_SHADER, vs)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, fs)); gl.linkProgram(prog);
+  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+  previewGL = {
+    gl, prog, posBuf: gl.createBuffer(), colBuf: gl.createBuffer(),
+    aPos: gl.getAttribLocation(prog, 'aPos'), aCol: gl.getAttribLocation(prog, 'aCol'),
+    uMVP: gl.getUniformLocation(prog, 'uMVP'), count: 0,
+    rot: _defaultPreviewQuat(), dist: 4.5, dragging: false, lx: 0, ly: 0
+  };
+  return previewGL;
+}
+function buildPreviewGLMesh() {
+  if (!overlay || !overlay.labels_b64) return null;
+  let labs; try { labs = decodeI16(overlay.labels_b64, overlay.W * overlay.H); } catch (e) { return null; }
+  const W = overlay.W, H = overlay.H, cell = overlay.cell || grid.cell_mm || 0.6;
+  const base = num('base_mm', 2.4), delta = num('color_delta_mm', 0.6);
+  const smooth = $('geometry').value === 'smooth';
+  const step = Math.max(1, Math.ceil(Math.max(W, H) / 85));
+  const sw = Math.ceil(W / step), sh = Math.ceil(H / step);
+  const zt = new Float32Array(sw * sh), li = new Int32Array(sw * sh); li.fill(-1);
+  for (let si = 0; si < sh; si++) for (let sj = 0; sj < sw; sj++) {
+    const i = Math.min(H - 1, Math.floor((si + 0.5) * step)), j = Math.min(W - 1, Math.floor((sj + 0.5) * step));
+    const l = labs[i * W + j]; if (l < 0) continue;
+    li[si * sw + sj] = l;
+    zt[si * sw + sj] = base + ((l > 0 || smooth) ? delta : 0);
+  }
+  const pos = [], col = [];
+  function addTri(a, b, c, rgb, shade) {
+    pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]);
+    for (let k = 0; k < 3; k++) col.push(rgb[0] * shade, rgb[1] * shade, rgb[2] * shade);
+  }
+  function addQuad(p1, p2, p3, p4, rgb, shade) { addTri(p1, p2, p3, rgb, shade); addTri(p1, p3, p4, rgb, shade); }
+  const rgbCache = palette.map(_hexRGB);
+  const nbz = (si, sj, dsi, dsj) => {
+    const a = si + dsi, b = sj + dsj;
+    if (a < 0 || a >= sh || b < 0 || b >= sw) return null;
+    const k = a * sw + b; return li[k] < 0 ? null : zt[k];
+  };
+  for (let si = 0; si < sh; si++) for (let sj = 0; sj < sw; sj++) {
+    const idx = si * sw + sj; if (li[idx] < 0) continue;
+    const l = li[idx], z = zt[idx], rgb = rgbCache[l] || [0.8, 0.8, 0.8];
+    const x0 = sj * step * cell, x1 = Math.min(W, (sj + 1) * step) * cell;
+    const iTop = si * step, iBot = Math.min(H, (si + 1) * step);
+    const y0 = (H - iBot) * cell, y1 = (H - iTop) * cell;
+    addQuad([x0, y0, z], [x1, y0, z], [x1, y1, z], [x0, y1, z], rgb, 1.0);
+    // bottom face so that rotating underneath shows a solid back side
+    addQuad([x0, y0, 0], [x1, y0, 0], [x1, y1, 0], [x0, y1, 0], rgbCache[0] || rgb, 0.56);
+    let nz = nbz(si, sj, 0, -1);
+    if (nz === null || nz < z - 1e-6) { const zb = nz === null ? 0 : nz; addQuad([x0, y0, zb], [x0, y1, zb], [x0, y1, z], [x0, y0, z], rgb, 0.62); }
+    nz = nbz(si, sj, 0, 1);
+    if (nz === null || nz < z - 1e-6) { const zb = nz === null ? 0 : nz; addQuad([x1, y0, zb], [x1, y1, zb], [x1, y1, z], [x1, y0, z], rgb, 0.78); }
+    nz = nbz(si, sj, 1, 0);
+    if (nz === null || nz < z - 1e-6) { const zb = nz === null ? 0 : nz; addQuad([x0, y0, zb], [x1, y0, zb], [x1, y0, z], [x0, y0, z], rgb, 0.50); }
+    nz = nbz(si, sj, -1, 0);
+    if (nz === null || nz < z - 1e-6) { const zb = nz === null ? 0 : nz; addQuad([x0, y1, zb], [x1, y1, zb], [x1, y1, z], [x0, y1, z], rgb, 0.86); }
+  }
+  if (!pos.length) return null;
+  let minx = Infinity, maxx = -Infinity, miny = Infinity, maxy = -Infinity, minz = Infinity, maxz = -Infinity;
+  for (let i = 0; i < pos.length; i += 3) {
+    minx = Math.min(minx, pos[i]); maxx = Math.max(maxx, pos[i]);
+    miny = Math.min(miny, pos[i + 1]); maxy = Math.max(maxy, pos[i + 1]);
+    minz = Math.min(minz, pos[i + 2]); maxz = Math.max(maxz, pos[i + 2]);
+  }
+  const cx = (minx + maxx) / 2, cy = (miny + maxy) / 2, cz = (minz + maxz) / 2;
+  const ext = Math.max(maxx - minx, maxy - miny, maxz - minz) || 1;
+  const sc = 1.6 / ext;
+  const posN = new Float32Array(pos.length);
+  for (let i = 0; i < pos.length; i += 3) {
+    posN[i] = (pos[i] - cx) * sc; posN[i + 1] = (pos[i + 1] - cy) * sc; posN[i + 2] = (pos[i + 2] - cz) * sc;
+  }
+  return { pos: posN, col: new Float32Array(col), count: posN.length / 3 };
+}
+function renderPreviewGL() {
+  const pg = previewGL; if (!pg || !pg.count) return;
+  const gl = pg.gl, cv = $('pv3d'); const w = cv.width, h = cv.height;
+  gl.viewport(0, 0, w, h);
+  gl.clearColor(0.965, 0.97, 0.985, 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.useProgram(pg.prog);
+  const proj = _mat4Perspective(35 * Math.PI / 180, w / h, 0.05, 60);
+  // Camera is fixed on +Z looking at the origin; dragging rotates the model
+  // around screen X/Y axes (a free trackball), so underside/backside are reachable.
+  const rotMat = _quatToMat4(pg.rot);
+  const trans = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, -pg.dist, 1];
+  const mvp = _mat4Multiply(proj, _mat4Multiply(trans, rotMat));
+  gl.uniformMatrix4fv(pg.uMVP, false, new Float32Array(mvp));
+  gl.bindBuffer(gl.ARRAY_BUFFER, pg.posBuf); gl.enableVertexAttribArray(pg.aPos); gl.vertexAttribPointer(pg.aPos, 3, gl.FLOAT, false, 0, 0);
+  gl.bindBuffer(gl.ARRAY_BUFFER, pg.colBuf); gl.enableVertexAttribArray(pg.aCol); gl.vertexAttribPointer(pg.aCol, 3, gl.FLOAT, false, 0, 0);
+  gl.drawArrays(gl.TRIANGLES, 0, pg.count);
+}
+function draw3DPreview() {
+  const cv = $('pv3d'); if (!cv) return;
+  if (!overlay || !overlay.labels_b64) { setMsg('先生成预览再打开 3D 预览'); return; }
+  let pg = null;
+  try { pg = initPreviewGL(cv); } catch (e) { pg = null; setMsg('WebGL 初始化失败：' + e); }
+  if (!pg) {
+    // fallback: old 2D isometric drawing if WebGL is unavailable
+    try { draw3DPreview2D(); setMsg('浏览器不支持 WebGL，已退回 2D 等轴示意预览。'); } catch (e) { setMsg('当前浏览器不支持 WebGL 3D 预览。'); }
+    return;
+  }
+  const mesh = buildPreviewGLMesh();
+  if (!mesh) { setMsg('3D 预览没有可显示的区域'); return; }
+  const gl = pg.gl;
+  gl.bindBuffer(gl.ARRAY_BUFFER, pg.posBuf); gl.bufferData(gl.ARRAY_BUFFER, mesh.pos, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ARRAY_BUFFER, pg.colBuf); gl.bufferData(gl.ARRAY_BUFFER, mesh.col, gl.STATIC_DRAW);
+  pg.count = mesh.count;
+  renderPreviewGL();
+  setMsg('');
+}
+(function initPreviewOrbit() {
+  const cv = $('pv3d'); if (!cv) return;
+  cv.addEventListener('pointerdown', e => {
+    if (!previewGL) return;
+    previewGL.dragging = true; previewGL.lx = e.clientX; previewGL.ly = e.clientY;
+    try { cv.setPointerCapture(e.pointerId); } catch (err) { }
+    cv.style.cursor = 'grabbing';
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!previewGL || !previewGL.dragging) return;
+    const dx = e.clientX - previewGL.lx; const dy = e.clientY - previewGL.ly;
+    previewGL.lx = e.clientX; previewGL.ly = e.clientY;
+    const qy = _quatFromAxisAngle(0, 1, 0, dx * 0.011);
+    const qx = _quatFromAxisAngle(1, 0, 0, dy * 0.011);
+    previewGL.rot = _quatNormalize(_quatMul(qx, _quatMul(qy, previewGL.rot)));
+    renderPreviewGL();
+  });
+  const endDrag = () => { if (previewGL) previewGL.dragging = false; cv.style.cursor = 'grab'; };
+  cv.addEventListener('pointerup', endDrag); cv.addEventListener('pointercancel', endDrag);
+  cv.addEventListener('dblclick', () => {
+    if (!previewGL) return;
+    previewGL.rot = _defaultPreviewQuat(); previewGL.dist = 4.5; renderPreviewGL();
+  });
+  cv.addEventListener('wheel', e => {
+    if (!previewGL) return; e.preventDefault();
+    previewGL.dist = Math.max(2.5, Math.min(10, previewGL.dist + Math.sign(e.deltaY) * 0.3));
+    renderPreviewGL();
+  }, { passive: false });
+})();
+$('btnBatch').addEventListener('click', () => $('batchFiles').click());
+$('batchFiles').addEventListener('change', runBatch);
+$('btn3d').addEventListener('click', () => {
+  const p = $('panel3d');
+  if (p.style.display === 'none') { p.style.display = 'block'; draw3DPreview(); } else p.style.display = 'none';
+});
+$('btn3dRefresh').addEventListener('click', draw3DPreview);
+$('btnBatchZip').addEventListener('click', exportBatchZip);
+$('btnBatchClear').addEventListener('click', clearBatch);
+$('btnLoadJson').addEventListener('click', () => $('projectFile').click());
+$('projectFile').addEventListener('change', async () => {
+  const f = $('projectFile').files[0]; $('projectFile').value = ''; if (!f) return;
+  try { await loadProjectFile(f); }
+  catch (e) { setMsg('载入项目失败：' + e); showToast('载入项目失败：' + e, 5000, 'warn'); }
+});
+$('btnExport').addEventListener('click', async () => {
+  if (!state || !labels) { setMsg('请先生成'); return; }
+  syncAMS();
+  const cfg = collectConfig(); cfg.cell_mm = grid.cell_mm;
+  const nm = file ? file.name.replace(/\.[^.]+$/, '') : 'meme';
+  const payload = { image_id: state.image_id, config: cfg, palette: palette,
+    filament_types: paletteTypes, disabled_indices: Array.from(disabled),
+    transparent_base: $('transparent_base').checked,
+    labels_b64: encodeI16(labels), width: grid.W, height: grid.H, name: nm };
+  setStatus('导出中…'); setMsg('');
+  try {
+    const res = await fetch('/api/export', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    if (!res.ok) { setMsg(await res.text()); setStatus(''); return; }
+    const blob = await res.blob(); const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = 'meme3d_' + nm + '_export.zip'; a.click();
+    setStatus('已导出'); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { setMsg('导出失败: ' + e); setStatus(''); }
+});
+async function init() {
+  applyPreset('keychain'); syncAMS(); renderMagItems();
+  try {
+    const r = await fetch('/api/presets');
+    if (r.ok) {
+      presets = await r.json();
+    }
+  } catch (e) { }
+  const ps = $('printer');
+  ps.innerHTML = '';
+  (presets.printers && presets.printers.length ? presets.printers : ['Bambu Lab A1 0.4 nozzle']).forEach(p => { const o = document.createElement('option'); o.value = p; o.textContent = p; ps.appendChild(o); });
+  if (Array.from(ps.options).some(o => o.value === 'Bambu Lab A1 0.4 nozzle')) ps.value = 'Bambu Lab A1 0.4 nozzle';
+  await loadUserPresetList();
+  buildPaletteBar();
+}
+init();
+</script>
+</body>
+</html>

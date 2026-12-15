@@ -1,0 +1,7 @@
+pillow
+numpy
+fastapi
+uvicorn[standard]
+python-multipart
+bambu3mf
+lib3mf

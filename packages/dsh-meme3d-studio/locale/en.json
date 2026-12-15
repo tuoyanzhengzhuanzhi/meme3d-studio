@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "meme3d Studio",
+    "description": "Adds the meme3d Studio skill for turning photos or memes into multi-color 3D-printable fridge magnets, keychains and pendants: local pixel-relief web studio, Bambu Studio / OrcaSlicer 3MF with AMS colors, magnet pockets, shrink compensation, pause layers and a 3D preview.",
+    "detail": "docs/DETAIL.md"
+  }
+}

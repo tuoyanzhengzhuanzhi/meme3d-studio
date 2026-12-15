@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "meme3d Studio · 表情包多色3D打印",
+    "description": "添加 meme3d Studio 技能：把照片或表情包做成立体多彩的冰箱贴、钥匙扣、挂件——本地像素浮雕工作台，导出 Bambu Studio / OrcaSlicer 可用的多色 3MF，支持磁铁槽、冷缩补偿、层暂停、AMS 超限提示与 3D 预览。",
+    "detail": "docs/DETAIL.md"
+  }
+}

@@ -1,0 +1,13 @@
+# local runtime / user data
+venv/
+.venv/
+__pycache__/
+*.pyc
+presets_user.json
+tests_io/
+out/
+out_test/
+
+# keep the market index and example assets versioned
+!market/index.json
+!assets/*.png
