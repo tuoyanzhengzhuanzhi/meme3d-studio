@@ -1,0 +1,77 @@
+{
+  "format": 1,
+  "title": {
+    "en": "meme3d Studio plugins",
+    "zh": "meme3d Studio 插件源"
+  },
+  "description": {
+    "en": "Community index for meme3d Studio: turn photos and memes into multi-color 3D-printable magnets, keychains and pendants.",
+    "zh": "meme3d Studio 社区索引：把照片和表情包做成多彩 3D 打印冰箱贴、钥匙扣、挂件。"
+  },
+  "metadata": {
+    "categories": {
+      "3d-printing": {
+        "title": {
+          "en": "3D printing",
+          "zh": "3D 打印"
+        }
+      }
+    },
+    "labels": {
+      "bambu-studio": {
+        "title": {
+          "en": "Bambu Studio",
+          "zh": "Bambu Studio"
+        }
+      },
+      "skill": {
+        "title": {
+          "en": "Agent skill",
+          "zh": "Agent 技能"
+        }
+      }
+    }
+  },
+  "plugins": [
+    {
+      "name": "dsh-meme3d-studio",
+      "title": {
+        "en": "meme3d Studio",
+        "zh": "meme3d Studio · 表情包多色3D打印"
+      },
+      "description": {
+        "en": "Adds the meme3d Studio skill: photos or memes to multi-color 3D-printable fridge magnets, keychains and pendants, with Bambu Studio / OrcaSlicer 3MF export, magnet pockets, shrink compensation, print pauses and a draggable WebGL preview.",
+        "zh": "添加 meme3d Studio 技能：把照片或表情包做成立体多彩的冰箱贴、钥匙扣、挂件。导出 Bambu Studio / OrcaSlicer 多色 3MF，支持磁铁槽、冷缩补偿、打印暂停、AMS 提示与可拖动 3D 预览。"
+      },
+      "icon": "icon.svg",
+      "author": "tuoyanzhengzhuanzhi",
+      "homepage": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio#readme",
+      "repository": {
+        "url": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio",
+        "directory": "packages/dsh-meme3d-studio"
+      },
+      "metadata": {
+        "category": "3d-printing",
+        "labels": [
+          "bambu-studio",
+          "skill"
+        ]
+      },
+      "versions": [
+        {
+          "version": "0.3.4",
+          "publishTimestamp": 1797338309,
+          "source": {
+            "type": "git",
+            "url": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio",
+            "commit": "79951c654d67b6b955ff2d024f3f4243e32c7eac",
+            "path": "packages/dsh-meme3d-studio"
+          },
+          "engines": {
+            "dsh": ">=0.3.0-rc.1"
+          }
+        }
+      ]
+    }
+  ]
+}
