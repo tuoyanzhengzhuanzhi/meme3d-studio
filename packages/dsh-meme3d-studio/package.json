@@ -1,6 +1,6 @@
 ﻿{
     "name":  "dsh-meme3d-studio",
-    "version":  "0.3.5",
+    "version":  "0.3.6",
     "description":  "Adds the meme3d Studio skill: turn photos and memes into multi-color 3D-printable magnets, keychains and pendants with Bambu Studio / OrcaSlicer 3MF export.",
     "type":  "module",
     "license":  "MIT",

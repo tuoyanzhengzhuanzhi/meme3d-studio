@@ -1,7 +1,7 @@
-﻿---
+---
 name: meme3d-studio
 description: Turn photos or memes into multi-color 3D-printable fridge magnets, keychains and pendants with a local pixel-relief studio — Bambu Studio / OrcaSlicer 3MF with AMS filament colors, configurable hangers, magnet pockets with shrink + fit allowance and pause layers, high-resolution smooth mode, WebGL preview. Use when asked to convert an image into a 3D print, keychain, fridge magnet or pendant, to generate a printable 3MF/STL, or to edit a meme3d Studio project.
-version: 0.3.5
+version: 0.3.6
 license: MIT
 compatibility: Python 3.10+; Windows recommended (Bambu Studio profiles), works without profiles in a generic fallback
 ---
@@ -93,7 +93,9 @@ Useful parameters (defaults in `scripts/static/index.html`):
 - `scripts/app.py` — FastAPI (`/api/health`, `/api/presets`, `/api/userpresets`, `/api/process`, `/api/overlay`, `/api/export`, `/api/batch`).
 - `scripts/studio_core.py` — quantization, layout/masks, cavity mesh generator, 3MF/STL/PNG/JSON export, pause metadata, layer-height patching.
 - `scripts/meme3d.py` — legacy grid-relief CLI and reusable mesh helpers.
-- `references/STUDIO.md` — full Chinese feature guide + changelog (latest v0.3.5).
+- `references/STUDIO.md` — full Chinese feature guide + changelog (latest v0.3.6).
+- `references/M4_MODULAR_DESIGN.md` — design draft for removable backplate / stand / LED base (not implemented yet).
+- Experimental color mixing: set `dither: true` for Floyd–Steinberg spatial dithering onto the existing palette (not translucent HueForge stacking; slice-preview small colors).
 - Root README / `docs/` — public project documentation.
 
 ## Credits / license

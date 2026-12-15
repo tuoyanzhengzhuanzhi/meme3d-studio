@@ -320,6 +320,35 @@ def _draw_bridge(labels, imap, arr_src_cells, dst_pts, radius_cells):
 # process (image -> labels) for the web UI
 # ---------------------------------------------------------------------------
 
+def _dither_labels(target_rgb, mask, pal, fallback):
+    """Experimental colour mixing: Floyd–Steinberg error diffusion onto the
+    k-means palette.  Neighbouring cells alternate between available filament
+    colours to approximate in-between tones (spatial dithering, not physical
+    translucent stacking).  Pure Python loop; typical grids are small."""
+    work = np.asarray(target_rgb, np.float32).copy()
+    pal = np.asarray(pal, np.float32)
+    out = fallback.copy()
+    H, W = mask.shape
+    for y in range(H):
+        for x in range(W):
+            if not mask[y, x]:
+                continue
+            old = work[y, x].copy()
+            idx = int(((pal - old) ** 2).sum(axis=1).argmin())
+            out[y, x] = idx
+            err = old - pal[idx]
+            if x + 1 < W and mask[y, x + 1]:
+                work[y, x + 1] += err * (7.0 / 16.0)
+            if y + 1 < H:
+                if x > 0 and mask[y + 1, x - 1]:
+                    work[y + 1, x - 1] += err * (3.0 / 16.0)
+                if mask[y + 1, x]:
+                    work[y + 1, x] += err * (5.0 / 16.0)
+                if x + 1 < W and mask[y + 1, x + 1]:
+                    work[y + 1, x + 1] += err * (1.0 / 16.0)
+    return out
+
+
 def process_image(im: Image.Image, cfg: dict) -> dict:
     raw = np.array(im.convert('RGBA'))
     h0, w0 = raw.shape[:2]
@@ -356,6 +385,14 @@ def process_image(im: Image.Image, cfg: dict) -> dict:
     k = max(2, min(32, k))
     pal, labels, base = M.quantize_labels(rgb_hi, alpha_hi, mask_cells, (W, H), k)
     pal = np.clip(pal, 0, 255).astype(np.uint8)
+    if cfg.get('dither'):
+        try:
+            target = np.asarray(Image.fromarray(rgb_hi, 'RGB').resize((W, H), Image.BOX), np.float32)
+            labels = _dither_labels(target, mask_cells, pal.astype(np.float32), labels)
+            warnings.append('实验性混色（抖动）：已用 Floyd–Steinberg 误差扩散混排可用耗材颜色近似过渡色；'
+                            '小色块受喷嘴线宽影响，请切片预览确认。')
+        except Exception as e:
+            warnings.append('抖动混色失败（已退回普通量化）: %r' % (e,))
 
     # sticker border = dilate silhouette
     if form != 'magnet' and shape == 'silhouette' and cfg.get('border_mm', 0) > 0:

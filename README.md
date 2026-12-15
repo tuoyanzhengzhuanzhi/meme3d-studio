@@ -1,4 +1,4 @@
-﻿# meme3d Studio
+# meme3d Studio
 
 **把照片 / 表情包做成立体多彩的 3D 打印冰箱贴、钥匙扣、挂件。**
 
@@ -29,6 +29,7 @@
 - **提示条**：AMS 官方上限（A1/A1 mini≈4 色、H3C≈9 色）超限时提醒 Bambu Studio 可能报 “3MF 文件配置无效” 并乱色，建议 OrcaSlicer / 官方支持该色数的机型；磁铁暂停提示（top_z / 实际暂停时刻 z）；cell 小于喷嘴线宽时也提示。
 - **批量导入队列**：多选 ≤40 张图逐张计算，等待/完成 toast，队列点选载入编辑；队列 ZIP 导出（含 `batch_summary.txt` / `batch_config.json`）。
 - **3D 预览**：真 WebGL 网格，按住拖动 360° 任意方向旋转（可翻到底面，补了底面面片）、滚轮缩放、双击重置；不是外部模型，也不是切片结果。
+- **混色实验：抖动叠色（Floyd–Steinberg）**：用现有耗材颜色在相邻格之间混排，近似更多中间色（无需额外耗材/改线宽，适合渐变和照片；与透明叠层 HueForge 不同，受喷嘴线宽影响，请切片预览）。
 - **项目 JSON 载入**：恢复手改 labels、调色板、耗材种类、透明底和全部参数；不重新抠图量化。
 - **旧 CLI 保留**：`meme3d.py` 仍可批量生成简单网格浮雕（不写 Bambu 元数据）。
 
@@ -88,6 +89,7 @@ npx skills add tuoyanzhengzhuanzhi/meme3d-studio
 - [docs/STUDIO.md](docs/STUDIO.md) — 完整中文使用说明 + v0.1 → v0.3.5 功能与修复记录（参数解释、常见警告、打印暂停语义、AMS 限制、层高写入、冷缩/装配余量等）。
 - [DESIGN.md](DESIGN.md) — 早期设计草案（M1–M4 里程碑、技术选型；部分为历史内容）。
 - [skills/meme3d-studio/SKILL.md](skills/meme3d-studio/SKILL.md) — Agent 技能说明（快速开始、Python API 示例、参数清单、踩坑）。
+- [docs/M4_MODULAR_DESIGN.md](docs/M4_MODULAR_DESIGN.md) — **可拆背板 / 立牌一体 / LED 底座**的机械设计草案（磁吸 vs 榫卯、尺寸链、装配间隙、验证顺序；尚未生成几何）。
 
 ## 已知限制（请先读）
 

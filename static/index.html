@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>meme3d Studio v0.3.5</title>
+<title>meme3d Studio v0.3.6</title>
 <style>
   :root { --bg:#f4f6fb; --panel:#ffffff; --line:#dfe4ee; --ink:#1f2533; --muted:#6a7385; --accent:#3b6ef6; }
   * { box-sizing: border-box; }
@@ -51,7 +51,7 @@
 </head>
 <body>
 <header>
-  <h1>meme3d Studio v0.3.5</h1>
+  <h1>meme3d Studio v0.3.6</h1>
   <span class="sub">表情包 → 冰箱贴 / 钥匙扣 / 挂件 · 本地运行 · 图片不出本机</span>
 </header>
 <div class="layout">
@@ -121,6 +121,7 @@
         <div><label>平滑细化倍率（仅平滑分支）</label><select id="smooth_refine"><option value="1">×1</option><option value="2" selected>×2 推荐</option><option value="3">×3</option><option value="4">×4</option></select></div>
         <div style="display:flex;align-items:flex-end"><span class="hint" style="margin:0">仅当 cell 留空自动时生效：平滑分支内部网格 = 自动 cell ÷ 倍率，颜色边界更细；选完点「重新生成」。手填 cell 则直接按你填的值。</span></div>
       </div>
+      <label class="chk" title="实验性混色：用 Floyd–Steinberg 抖动把相邻格在现有耗材色之间混排，近似中间色。不是透明叠层 HueForge；无需额外耗材，但受线宽影响"><input id="dither" type="checkbox" /> 混色实验：抖动混色（Floyd–Steinberg，近似过渡色；改后点「重新生成」）</label>
     </fieldset>
     <fieldset>
       <legend>多 AMS / 耗材槽</legend>
@@ -257,7 +258,7 @@ const presetsForms = {
   pendant:  { target: 40, tab: { enabled: true, width: 9,  depth: 6, radius: 2.5, overlap: 2, hole_d: 3.2 }, mag: false, shape: 'silhouette' },
   magnet:   { target: 70, tab: { enabled: false }, mag: true, shape: 'rect' }
 };
-const reprocessIds = new Set(['form','target_w_mm','nozzle_mm','detail_boost','cell_mm','colors','bg_mode','shape','border_mm','island_mode','bridge_mm','smooth_refine','geometry']);
+const reprocessIds = new Set(['form','target_w_mm','nozzle_mm','detail_boost','cell_mm','colors','bg_mode','shape','border_mm','island_mode','bridge_mm','smooth_refine','geometry','dither']);
 const SHRINK_PCT = {
   'PLA Basic': 0.3, 'PLA Matte': 0.3, 'PLA Translucent': 0.3, 'PLA Silk': 0.3, 'PLA-CF': 0.2,
   'PETG Basic': 0.4, 'PETG Translucent': 0.4, 'PETG-CF': 0.2, 'ABS': 0.7, 'ASA': 0.6,
@@ -291,7 +292,7 @@ function resetDefaults() {
   const d = {
     form: 'keychain', target_w_mm: 55, nozzle_mm: '0.4', detail_boost: 1, cell_mm: '', colors: 4, bg_mode: 'remove',
     shape: 'silhouette', border_mm: 0, island_mode: 'keep', bridge_mm: 2.5, base_mm: 2.4,
-    color_delta_mm: 0.6, plate_radius_mm: 4, margin_mm: 2, geometry: 'stepped', smooth_refine: '2',
+    color_delta_mm: 0.6, plate_radius_mm: 4, margin_mm: 2, geometry: 'stepped', smooth_refine: '2', dither: false,
     layer_height_mm: 0.20, first_layer_height_mm: '',
     tab_enabled: true, tab_side: 'top', tab_pos: 0.5, tab_shape: 'rounded_rect', tab_radius: 3,
     tab_width: 14, tab_depth: 8, tab_overlap: 2, tab_hole: 'round', tab_hole_d: 4.5,
@@ -354,6 +355,7 @@ function applyPresetData(p) {
   _setField('bridge_mm', p.bridge_mm ?? 2.5);
   _setField('geometry', p.geometry || 'stepped');
   _setField('smooth_refine', p.smooth_refine ?? 2);
+  _setField('dither', p.dither ?? false, true);
   _setField('base_mm', p.base_mm ?? 2.4);
   _setField('color_delta_mm', p.color_delta_mm ?? 0.6);
   _setField('plate_radius_mm', p.plate_radius_mm ?? 4);
@@ -501,6 +503,7 @@ function collectConfig() {
     island_plan: plan,
     geometry: $('geometry').value,
     smooth_refine: Math.min(4, Math.max(1, Math.round(num('smooth_refine', 2)))),
+    dither: $('dither').checked,
     base_mm: num('base_mm', 2.4),
     color_delta_mm: num('color_delta_mm', 0.6),
     plate_radius_mm: num('plate_radius_mm', 4),
