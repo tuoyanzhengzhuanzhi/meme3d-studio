@@ -59,12 +59,12 @@
       },
       "versions": [
         {
-          "version": "0.3.5",
-          "publishTimestamp": 1797340619,
+          "version": "0.3.6",
+          "publishTimestamp": 1797344910,
           "source": {
             "type": "git",
             "url": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio",
-            "commit": "254a003ccc979dd0b0c9546190ef94498a58571a",
+            "commit": "0d2fb4335f9a5746807e7b234a3bc79a276cc8f9",
             "path": "packages/dsh-meme3d-studio"
           },
           "engines": {
