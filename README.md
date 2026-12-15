@@ -1,8 +1,10 @@
-# meme3d Studio
+﻿# meme3d Studio
 
 **把照片 / 表情包做成立体多彩的 3D 打印冰箱贴、钥匙扣、挂件。**
 
 本地运行的像素浮雕工作台 + Agent Skill：上传图片 → 调色/去背 → 可拖动挂耳/磁铁槽 → 导出 Bambu Studio / OrcaSlicer 可用的真多色 3MF、单色 STL、坐标配色 PNG 和项目 JSON。全部在本机 CPU 上完成，图片不上传。
+
+> **共同作者 / Co-authors:** [tuoyanzhengzhuanzhi](https://github.com/tuoyanzhengzhuanzhi)（产品设计、3D 打印领域、测试与真机验证）与 **DeepSeek（AI 共同作者）**（协同设计、代码实现、调试、文档、打包与发布）。两边贡献大致各占一半；详见 [AUTHORS.md](AUTHORS.md)。
 
 <p align="center">
   <img src="assets/demo_input.png" width="250" alt="demo input" />
@@ -48,6 +50,15 @@ macOS / Linux：`.venv/bin/python -m pip install -r requirements.txt && .venv/bi
 
 依赖：`pillow numpy fastapi uvicorn[standard] python-multipart bambu3mf lib3mf`。`bambu3mf` + `lib3mf` 用于写完整 Bambu 工程元数据；缺它们会退回通用 3MF。
 
+## Windows 免安装 exe（M4）
+
+Release 页面提供 pyinstaller 单文件构建的 **`meme3d-studio.exe`**（Windows x64，约 30 MB）：双击运行会在 `http://127.0.0.1:8000` 启动并自动开浏览器；关闭黑色控制台窗口即停止。无需 Python / venv；本机 Bambu Studio 预设仍会被自动读取（没有则用后备设置）。
+
+- 如果 8000 端口被占用，可在命令行设置 `set MEME3D_PORT=8010` 后运行 exe。
+- 未签名的个人项目 exe 可能触发 Windows SmartScreen，选择「更多信息 → 仍要运行」；源码与 `tools/build_exe.ps1` 均在仓库内，可自行核对/重打包。
+- 自动化环境可设 `MEME3D_NO_BROWSER=1` 阻止自动打开浏览器。
+- `presets_user.json` 会写在 exe 解包的临时目录中，exe 退出后不保留；长期使用建议用 Python/工作台方式，或改存项目 JSON。
+
 ## 作为 Agent Skill 使用（skills.sh 布局）
 
 仓库里的 **[skills/meme3d-studio/SKILL.md](skills/meme3d-studio/SKILL.md)** 是自包含技能包（含 `scripts/` 工作台源码）：
@@ -74,7 +85,7 @@ npx skills add tuoyanzhengzhuanzhi/meme3d-studio
 
 ## 文档
 
-- [docs/STUDIO.md](docs/STUDIO.md) — 完整中文使用说明 + v0.1 → v0.3.4 功能与修复记录（参数解释、常见警告、打印暂停语义、AMS 限制、层高写入、冷缩/装配余量等）。
+- [docs/STUDIO.md](docs/STUDIO.md) — 完整中文使用说明 + v0.1 → v0.3.5 功能与修复记录（参数解释、常见警告、打印暂停语义、AMS 限制、层高写入、冷缩/装配余量等）。
 - [DESIGN.md](DESIGN.md) — 早期设计草案（M1–M4 里程碑、技术选型；部分为历史内容）。
 - [skills/meme3d-studio/SKILL.md](skills/meme3d-studio/SKILL.md) — Agent 技能说明（快速开始、Python API 示例、参数清单、踩坑）。
 
@@ -93,6 +104,6 @@ npx skills add tuoyanzhengzhuanzhi/meme3d-studio
 
 ## License
 
-[MIT](LICENSE) © 2026 tuoyanzhengzhuanzhi
+[MIT](LICENSE) © 2026 tuoyanzhengzhuanzhi and DeepSeek (AI co-author)
 
 Built with Python / FastAPI / Pillow / NumPy; 3MF metadata via `bambu3mf` + `lib3mf`. Not affiliated with Bambu Lab, OrcaSlicer, or DeepSeek.

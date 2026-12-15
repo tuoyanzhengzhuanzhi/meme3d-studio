@@ -1,46 +1,50 @@
-{
-  "name": "dsh-meme3d-studio",
-  "version": "0.3.4",
-  "description": "Adds the meme3d Studio skill: turn photos and memes into multi-color 3D-printable magnets, keychains and pendants with Bambu Studio / OrcaSlicer 3MF export.",
-  "type": "module",
-  "license": "MIT",
-  "author": "tuoyanzhengzhuanzhi",
-  "homepage": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio.git",
-    "directory": "packages/dsh-meme3d-studio"
-  },
-  "keywords": [
-    "dsh",
-    "dsh-plugin",
-    "3d-printing",
-    "bambu-studio",
-    "orca-slicer",
-    "keychain",
-    "fridge-magnet",
-    "meme",
-    "skill"
-  ],
-  "engines": {
-    "dsh": ">=0.3.0-rc.1"
-  },
-  "exports": {
-    ".": "./index.js",
-    "./locale/*.json": "./locale/*.json",
-    "./icon": "./icon.svg"
-  },
-  "files": [
-    "index.js",
-    "cordis.patch.yml",
-    "SKILL.md",
-    "locale",
-    "docs",
-    "icon.svg"
-  ],
-  "dsh": {
-    "bundle": {
-      "patch": "./cordis.patch.yml"
-    }
-  }
+﻿{
+    "name":  "dsh-meme3d-studio",
+    "version":  "0.3.5",
+    "description":  "Adds the meme3d Studio skill: turn photos and memes into multi-color 3D-printable magnets, keychains and pendants with Bambu Studio / OrcaSlicer 3MF export.",
+    "type":  "module",
+    "license":  "MIT",
+    "author":  "tuoyanzhengzhuanzhi and DeepSeek (AI co-author)",
+    "homepage":  "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio",
+    "repository":  {
+                       "type":  "git",
+                       "url":  "https://github.com/tuoyanzhengzhuanzhi/meme3d-studio.git",
+                       "directory":  "packages/dsh-meme3d-studio"
+                   },
+    "keywords":  [
+                     "dsh",
+                     "dsh-plugin",
+                     "3d-printing",
+                     "bambu-studio",
+                     "orca-slicer",
+                     "keychain",
+                     "fridge-magnet",
+                     "meme",
+                     "skill"
+                 ],
+    "engines":  {
+                    "dsh":  "\u003e=0.3.0-rc.1"
+                },
+    "exports":  {
+                    ".":  "./index.js",
+                    "./locale/*.json":  "./locale/*.json",
+                    "./icon":  "./icon.svg"
+                },
+    "files":  [
+                  "index.js",
+                  "cordis.patch.yml",
+                  "SKILL.md",
+                  "locale",
+                  "docs",
+                  "icon.svg"
+              ],
+    "dsh":  {
+                "bundle":  {
+                               "patch":  "./cordis.patch.yml"
+                           }
+            },
+    "contributors":  [
+                         "tuoyanzhengzhuanzhi",
+                         "DeepSeek (AI co-author)"
+                     ]
 }

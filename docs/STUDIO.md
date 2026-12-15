@@ -1,8 +1,14 @@
-﻿# meme3d Studio — 本地网页工作台（v0.3.4）
+﻿# meme3d Studio — 本地网页工作台（v0.3.5）
 
 本地运行的网页应用：上传表情包 → 预览/编辑颜色 → 导出多色 3MF（Bambu Studio 工程）/ 单色 STL / 带坐标配色 PNG / 项目 JSON。
 图片和生成文件都留在本机（服务只监听 127.0.0.1:8000）。v0.1.0 源码快照在 `archive/meme3d_studio_v0.1.0.zip`。
 
+## v0.3.5 — 共同作者署名 + Windows exe（M4）
+
+- **共同作者**：README / LICENSE / AUTHORS.md / DSH 插件与 Skill 元数据均把 **tuoyanzhengzhuanzhi** 与 **DeepSeek（AI 共同作者）** 列为共同作者（大致各半）；后续提交带 Co-authored-by 尾注。
+- **Windows 独立 exe（M4）**：PyInstaller 单文件 meme3d-studio.exe（约 30 MB，Release 附件）。打包内容含 static 页面、FastAPI/uvicorn/pydantic、bambu3mf/lib3mf 数据；pp.py 支持 frozen 的 _MEIPASS 资源路径、MEME3D_PORT（默认 8000）与 MEME3D_NO_BROWSER=1。	ools/build_exe.ps1 可一键重现构建（先装 requirements + pyinstaller）。
+- 实测 exe 脱离源码/venv 在独立端口启动成功：/api/health 200、首页正常、/api/presets 读到 64 机型/13 耗材、/api/process 与 /api/export 正常出 3MF。控制台关闭即停服；exe 解包的临时目录不持久化 presets_user.json，长期用建议 Python 版（或导出项目 JSON）。
+- 未签名 exe 可能触发 SmartScreen；个人项目，按提示「更多信息→仍要运行」。
 ## v0.3.4 — 磁铁槽“回到低倍率后跑出画布”修复 + 项目 JSON 载入
 
 - 修复：开启细节增强后拖过磁铁（`mag_pos` 存的是相对中心 mm 绝对量），把细节增强/目标宽度调低再「重新生成」时，钢板/画布缩小，旧位置落到预览外，M 手柄点不到。

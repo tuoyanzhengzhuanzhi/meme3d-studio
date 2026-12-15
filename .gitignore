@@ -8,6 +8,9 @@ tests_io/
 out/
 out_test/
 
+build/
+dist/
+
 # keep the market index and example assets versioned
 !market/index.json
 !assets/*.png

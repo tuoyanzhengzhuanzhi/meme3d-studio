@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import io
 import json
+import os
+import sys
 import uuid
 import zipfile
 from pathlib import Path
@@ -13,7 +15,11 @@ from fastapi.responses import FileResponse, Response
 
 import studio_core as S
 
-BASE = Path(__file__).resolve().parent
+if getattr(sys, 'frozen', False):
+    # PyInstaller one-file build: static/ sits beside the bundled code in _MEIPASS.
+    BASE = Path(getattr(sys, '_MEIPASS', Path(sys.executable).resolve().parent))
+else:
+    BASE = Path(__file__).resolve().parent
 STATIC = BASE / 'static'
 PRESET_FILE = BASE / 'presets_user.json'
 STORE: dict[str, object] = {}
@@ -201,6 +207,8 @@ if __name__ == '__main__':
     import threading
     import webbrowser
     import uvicorn
-    port = 8000
-    threading.Timer(1.2, lambda: webbrowser.open('http://127.0.0.1:%d' % port)).start()
+    port = int(os.environ.get('MEME3D_PORT', '8000'))
+    print('meme3d Studio  ->  http://127.0.0.1:%d' % port, flush=True)
+    if os.environ.get('MEME3D_NO_BROWSER') != '1':
+        threading.Timer(1.2, lambda: webbrowser.open('http://127.0.0.1:%d' % port)).start()
     uvicorn.run(app, host='127.0.0.1', port=port, log_level='warning')

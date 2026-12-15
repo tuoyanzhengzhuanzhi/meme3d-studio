@@ -1,4 +1,4 @@
-# meme3d Studio
+﻿# meme3d Studio
 
 Turn a photo or meme into a **multi-color 3D-printable fridge magnet, keychain or pendant** — locally, on your own PC.
 
@@ -35,4 +35,4 @@ This DSH bundle adds the `meme3d-studio` skill to DeepSeek Harness. It does **no
 
 ## Source
 
-GitHub: <https://github.com/tuoyanzhengzhuanzhi/meme3d-studio> · MIT © 2026 tuoyanzhengzhuanzhi
+GitHub: <https://github.com/tuoyanzhengzhuanzhi/meme3d-studio> · MIT © 2026 tuoyanzhengzhuanzhi and DeepSeek (AI co-author)
